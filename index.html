@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Can I Draw — Lorcana Top Cut Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #0b0f19;
+      --bg-header: #0d1220;
+      --bg-card: #121826;
+      --bg-card-inner: #0f1522;
+      --bg-pill: #182034;
+      --bg-pill-active: #232d4b;
+      --border: #1e293b;
+      --border-soft: #263248;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.35);
+
+      --orange: #f97316;
+      --orange-bg: rgba(249, 115, 22, 0.12);
+      --orange-border: rgba(249, 115, 22, 0.35);
+
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.12);
+      --red-border: rgba(239, 68, 68, 0.35);
+
+      --indigo: #6366f1;
+      --indigo-bg: rgba(99, 102, 241, 0.15);
+      --indigo-border: rgba(99, 102, 241, 0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Barre supérieure 6 encres Lorcana */
+    .ink-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, #f59e0b 0%, #a855f7 20%, #10b981 40%, #ef4444 60%, #3b82f6 80%, #94a3b8 100%);
+    }
+
+    header {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px 14px;
+    }
+    .header-inner {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #161d2f;
+      border: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: repeat(3, 5px);
+      gap: 3px;
+      place-content: center;
+    }
+    .dot { width: 5px; height: 5px; border-radius: 50%; }
+    .d1 { background: #f59e0b; } .d2 { background: #a855f7; } .d3 { background: #10b981; }
+    .d4 { background: #ef4444; } .d5 { background: #3b82f6; } .d6 { background: #94a3b8; }
+
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge-mode {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--indigo-bg);
+      color: #a5b4fc;
+      border: 1px solid var(--indigo-border);
+    }
+    .icon-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { color: var(--text-main); border-color: #3b4b6b; }
+
+    /* Onglets pilules */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text-main); background: var(--bg-pill); }
+    .tab-btn.active {
+      background: var(--bg-pill-active);
+      color: #c7d2fe;
+      border-color: var(--indigo-border);
+    }
+
+    main {
+      max-width: 860px;
+      margin: 22px auto 60px;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Carte générique */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    /* Barre de contrôles */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 160px auto;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 680px) {
+      .controls-grid { grid-template-columns: 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9px;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--indigo); }
+
+    .btn-primary {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid var(--indigo-border);
+      background: var(--indigo);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Bandeau tournoi */
+    .tournament-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .t-title { font-size: 15px; font-weight: 700; }
+    .t-meta { font-size: 12px; color: var(--text-muted); }
+    .live-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* Carte Verdict */
+    .verdict-card {
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+    .verdict-card.lock { background: var(--emerald-bg); border-color: var(--emerald-border); }
+    .verdict-card.cond { background: var(--amber-bg); border-color: var(--amber-border); }
+    .verdict-card.risk { background: var(--orange-bg); border-color: var(--orange-border); }
+    .verdict-card.no   { background: var(--red-bg); border-color: var(--red-border); }
+
+    .verdict-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .verdict-title { font-size: 18px; font-weight: 800; }
+    .verdict-card.lock .verdict-title { color: #34d399; }
+    .verdict-card.cond .verdict-title { color: #fbbf24; }
+    .verdict-card.risk .verdict-title { color: #fb923c; }
+    .verdict-card.no   .verdict-title { color: #f87171; }
+
+    .verdict-desc { font-size: 13px; color: var(--text-main); opacity: 0.92; }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .kpi-value { font-size: 20px; font-weight: 800; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Simulateur de tables */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .section-title { font-size: 14px; font-weight: 700; }
+    .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mini-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--text-main); border-color: #475569; }
+
+    .table-row {
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .table-row.is-me { border-color: var(--indigo-border); background: rgba(99, 102, 241, 0.06); }
+    .table-row.is-sim { border-color: var(--amber-border); }
+
+    .match-info { display: flex; flex-direction: column; gap: 4px; min-width: 240px; flex: 1; }
+    .match-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .table-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+    }
+    .sim-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--amber-bg);
+      color: #fbbf24;
+      border: 1px solid var(--amber-border);
+    }
+    .match-players { font-size: 13px; font-weight: 600; }
+    .match-players span.pts { color: var(--text-muted); font-weight: 500; font-size: 12px; }
+    .match-impact { font-size: 11px; color: var(--text-muted); }
+
+    .sim-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .sim-btn {
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .sim-btn:hover { color: var(--text-main); }
+    .sim-btn.active {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #fff;
+    }
+
+    /* Tableau classement */
+    .standings-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.5);
+    }
+    tr.cut-line td { border-bottom: 2px dashed var(--amber); }
+    tr.me-row { background: rgba(99, 102, 241, 0.12); }
+
+    .alert-box {
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: #fca5a5;
+      font-size: 13px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="ink-bar"></div>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
+            <span class="dot d4"></span><span class="dot d5"></span><span class="dot d6"></span>
+          </div>
+          <div>
+            <div class="brand-title">Can I Draw</div>
+            <div class="brand-sub">Calculateur Top Cut Lorcana</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="badge-mode" id="sourceBadge">Mode Test Sheet</span>
+          <button class="icon-btn" id="btnReload" title="Recharger depuis Google Sheet">↻ Actualiser</button>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="analyse">Analyse Draw</button>
+        <button class="tab-btn" data-tab="tables">Toutes les tables</button>
+        <button class="tab-btn" data-tab="standings">Classement</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Message d'erreur éventuel -->
+    <div id="errorBox" class="alert-box hidden"></div>
+
+    <!-- Barre de contrôle -->
+    <section class="card">
+      <div class="tournament-bar">
+        <div>
+          <div class="t-title" id="tName">Chargement du tournoi...</div>
+          <div class="t-meta" id="tMeta">—</div>
+        </div>
+        <span class="live-pill" id="tRoundBadge">Ronde —</span>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="playerSelect">Joueur (onglet Données)</label>
+          <select id="playerSelect">
+            <option value="">Chargement...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="topCutSelect">Top Cut</label>
+          <select id="topCutSelect">
+            <option value="4">Top 4</option>
+            <option value="8" selected>Top 8</option>
+            <option value="16">Top 16</option>
+            <option value="32">Top 32</option>
+            <option value="64">Top 64</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="btnFetch">Charger Test</button>
+      </div>
+    </section>
+
+    <!-- ONGLET 1 : ANALYSE DRAW -->
+    <section id="tab-analyse" class="tab-panel">
+      <div id="verdictContainer"></div>
+
+      <div class="kpi-grid" style="margin-top: 14px;" id="kpiGrid"></div>
+
+      <div class="card" style="margin-top: 14px;">
+        <div class="section-head">
+          <div class="section-title">Simulateur des tables critiques (si tu fais Draw)</div>
+          <div class="quick-btns">
+            <button class="mini-btn" id="btnSimAllDraw">Tous font Draw</button>
+            <button class="mini-btn" id="btnSimAllPlay">Tous jouent (pire cas)</button>
+            <button class="mini-btn" id="btnSimReset">Réinitialiser</button>
+          </div>
+        </div>
+        <div id="criticalTablesList"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 2 : TOUTES LES TABLES -->
+    <section id="tab-tables" class="tab-panel hidden">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">Pairings de la ronde en cours</div>
+        </div>
+        <div id="allTablesList"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 3 : CLASSEMENT -->
+    <section id="tab-standings" class="tab-panel hidden">
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">Classement avant la ronde</div>
+        </div>
+        <div class="standings-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rang</th>
+                <th>Joueur</th>
+                <th>Pts</th>
+                <th>Score</th>
+                <th>OMW%</th>
+                <th>GW%</th>
+                <th>OGW%</th>
+              </tr>
+            </thead>
+            <tbody id="standingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION : Colle ici l'URL de ta Web App Google Apps Script
+    // =========================================================================
+    const GAS_WEBAPP_URL = "COLLE_ICI_TON_URL_WEB_APP_GAS";
+
+    // État global
+    const state = {
+      teamPlayers: [],
+      tournament: null,
+      selectedPlayerName: "",
+      topCut: 8,
+      // simulations[tableNum] = "UNDECIDED" | "P1" | "DRAW" | "P2"
+      simulations: {}
+    };
+
+    // Éléments DOM
+    const el = {
+      errorBox: document.getElementById("errorBox"),
+      tName: document.getElementById("tName"),
+      tMeta: document.getElementById("tMeta"),
+      tRoundBadge: document.getElementById("tRoundBadge"),
+      playerSelect: document.getElementById("playerSelect"),
+      topCutSelect: document.getElementById("topCutSelect"),
+      btnFetch: document.getElementById("btnFetch"),
+      btnReload: document.getElementById("btnReload"),
+      verdictContainer: document.getElementById("verdictContainer"),
+      kpiGrid: document.getElementById("kpiGrid"),
+      criticalTablesList: document.getElementById("criticalTablesList"),
+      allTablesList: document.getElementById("allTablesList"),
+      standingsBody: document.getElementById("standingsBody")
+    };
+
+    // Gestion des onglets
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    // Événements
+    el.btnFetch.addEventListener("click", loadData);
+    el.btnReload.addEventListener("click", loadData);
+    el.playerSelect.addEventListener("change", () => {
+      state.selectedPlayerName = el.playerSelect.value;
+      state.simulations = {};
+      renderAll();
+    });
+    el.topCutSelect.addEventListener("change", () => {
+      state.topCut = Number(el.topCutSelect.value);
+      renderAll();
+    });
+
+    document.getElementById("btnSimReset").addEventListener("click", () => {
+      state.simulations = {};
+      renderAll();
+    });
+    document.getElementById("btnSimAllDraw").addEventListener("click", () => {
+      if (!state.tournament) return;
+      const me = findSelectedPlayer();
+      state.tournament.tables.forEach(t => {
+        if (!t.isBye && (!me || (t.p1 !== me.id && t.p2 !== me.id))) {
+          state.simulations[t.table] = "DRAW";
+        }
+      });
+      renderAll();
+    });
+    document.getElementById("btnSimAllPlay").addEventListener("click", () => {
+      if (!state.tournament) return;
+      const me = findSelectedPlayer();
+      if (!me) return;
+      const myTargetPts = me.pts + 1;
+      state.tournament.tables.forEach(t => {
+        if (t.isBye || t.p1 === me.id || t.p2 === me.id) return;
+        const p1 = getPlayerById(t.p1);
+        const p2 = getPlayerById(t.p2);
+        // Pire cas en jouant : faire gagner celui qui passe devant ou qui a le meilleur OMW
+        const p1Pass = (p1.pts + 3 > myTargetPts) ? 2 : (p1.pts + 3 === myTargetPts ? 1 : 0);
+        const p2Pass = (p2.pts + 3 > myTargetPts) ? 2 : (p2.pts + 3 === myTargetPts ? 1 : 0);
+        if (p1Pass >= p2Pass) state.simulations[t.table] = "P1";
+        else state.simulations[t.table] = "P2";
+      });
+      renderAll();
+    });
+
+    // Chargement depuis GAS
+    async function loadData() {
+      hideError();
+      if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes("COLLE_ICI")) {
+        showError("Configure d'abord ton URL Google Apps Script dans la constante GAS_WEBAPP_URL du fichier index.html.");
+        return;
+      }
+
+      el.btnFetch.disabled = true;
+      el.btnFetch.textContent = "Chargement...";
+
+      try {
+        const res = await fetch(GAS_WEBAPP_URL + "?action=load&source=test");
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Erreur inconnue côté GAS.");
+
+        state.teamPlayers = data.teamPlayers || [];
+        state.tournament = data.tournament;
+        state.simulations = {};
+
+        populatePlayerSelect();
+        renderAll();
+      } catch (err) {
+        showError("Impossible de charger les données : " + err.message);
+      } finally {
+        el.btnFetch.disabled = false;
+        el.btnFetch.textContent = "Charger Test";
+      }
+    }
+
+    function populatePlayerSelect() {
+      const current = state.selectedPlayerName;
+      el.playerSelect.innerHTML = "";
+
+      if (state.teamPlayers.length === 0) {
+        el.playerSelect.innerHTML = '<option value="">Aucun joueur dans onglet Données</option>';
+        return;
+      }
+
+      // On propose les joueurs de l'onglet Données, en indiquant s'ils sont présents dans le tournoi Test
+      const inTourneyNames = new Set((state.tournament?.players || []).map(p => p.name.toLowerCase()));
+      state.teamPlayers.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        const present = inTourneyNames.has(name.toLowerCase());
+        opt.textContent = present ? name : `${name} (absent du tournoi)`;
+        el.playerSelect.appendChild(opt);
+      });
+
+      if (current && state.teamPlayers.includes(current)) {
+        el.playerSelect.value = current;
+      } else {
+        // Sélectionner automatiquement le premier joueur présent dans le tournoi
+        const firstPresent = state.teamPlayers.find(n => inTourneyNames.has(n.toLowerCase()));
+        el.playerSelect.value = firstPresent || state.teamPlayers[0];
+      }
+      state.selectedPlayerName = el.playerSelect.value;
+    }
+
+    function getPlayerById(id) {
+      return state.tournament?.players.find(p => p.id === id) || null;
+    }
+
+    function findSelectedPlayer() {
+      if (!state.tournament || !state.selectedPlayerName) return null;
+      const target = state.selectedPlayerName.toLowerCase();
+      return state.tournament.players.find(p => p.name.toLowerCase() === target) || null;
+    }
+
+    // =========================================================================
+    // MOTEUR DE CALCUL (Dernière ronde — Barème 3 / 1 / 0)
+    // =========================================================================
+    function computeDrawAnalysis(me) {
+      const targetPts = me.pts + 1; // Score si tu fais Draw
+      const myTable = state.tournament.tables.find(t => t.p1 === me.id || t.p2 === me.id);
+      const opp = myTable ? getPlayerById(myTable.p1 === me.id ? myTable.p2 : myTable.p1) : null;
+
+      let strictlyAboveWorst = 0; // Nombre max de joueurs strictement > targetPts
+      let tiedWorst = 0;          // Nombre max de joueurs == targetPts (hors moi)
+
+      // Mon adversaire si on fait Draw ensemble
+      if (opp) {
+        if (opp.pts + 1 > targetPts) strictlyAboveWorst += 1;
+        else if (opp.pts + 1 === targetPts) tiedWorst += 1;
+      }
+
+      const criticalTables = [];
+
+      state.tournament.tables.forEach(t => {
+        if (myTable && t.table === myTable.table) return;
+
+        if (t.isBye) {
+          const p1 = getPlayerById(t.p1);
+          if (p1.pts + 3 > targetPts) strictlyAboveWorst += 1;
+          else if (p1.pts + 3 === targetPts) tiedWorst += 1;
+          return;
+        }
+
+        const p1 = getPlayerById(t.p1);
+        const p2 = getPlayerById(t.p2);
+        const sim = state.simulations[t.table] || "UNDECIDED";
+
+        // Évaluer les 3 issues possibles pour savoir si la table est critique
+        const outcomes = {
+          P1: evalOutcome(p1.pts + 3, p2.pts, targetPts),
+          DRAW: evalOutcome(p1.pts + 1, p2.pts + 1, targetPts),
+          P2: evalOutcome(p1.pts, p2.pts + 3, targetPts)
+        };
+
+        const maxAbove = Math.max(outcomes.P1.above, outcomes.DRAW.above, outcomes.P2.above);
+        const minAbove = Math.min(outcomes.P1.above, outcomes.DRAW.above, outcomes.P2.above);
+        const maxTouch = Math.max(
+          outcomes.P1.above + outcomes.P1.tied,
+          outcomes.DRAW.above + outcomes.DRAW.tied,
+          outcomes.P2.above + outcomes.P2.tied
+        );
+
+        // Une table est critique si son issue peut faire varier le nombre de joueurs devant ou à égalité
+        const isCritical = maxTouch > 0 && (maxAbove !== minAbove || outcomes.DRAW.tied > 0 || outcomes.P1.tied > 0 || outcomes.P2.tied > 0);
+        if (isCritical) {
+          criticalTables.push({ table: t, p1, p2, sim, outcomes });
+        }
+
+        if (sim !== "UNDECIDED") {
+          strictlyAboveWorst += outcomes[sim].above;
+          tiedWorst += outcomes[sim].tied;
+        } else {
+          // Pire cas mathématique pour cette table : on maximise d'abord "strictement devant", puis "à égalité"
+          const worst = [outcomes.P1, outcomes.DRAW, outcomes.P2].sort((a, b) => {
+            if (b.above !== a.above) return b.above - a.above;
+            return b.tied - a.tied;
+          })[0];
+          strictlyAboveWorst += worst.above;
+          tiedWorst += worst.tied;
+        }
+      });
+
+      const worstRankStrict = strictlyAboveWorst + 1;
+      const worstRankWithTies = strictlyAboveWorst + tiedWorst + 1;
+
+      let status = "no";
+      let title = "Draw impossible — Il faut jouer";
+      let desc = `Même avec des tiebreakers parfaits, jusqu'à ${strictlyAboveWorst} joueurs peuvent finir strictement au-dessus de ${targetPts} pts (Top ${state.topCut}).`;
+
+      if (worstRankWithTies <= state.topCut) {
+        status = "lock";
+        title = "Draw 100% SÛRE (Lock)";
+        desc = `Avec ${targetPts} pts, tu finis au pire ${worstRankWithTies}e même dans le pire scénario combiné de toutes les tables.`;
+      } else if (worstRankStrict <= state.topCut) {
+        const spotsLeft = state.topCut - strictlyAboveWorst;
+        const tiedPool = tiedWorst + 1;
+        status = "risk";
+        title = "Draw risquée — Dépend des tiebreakers / tables";
+        desc = `Jusqu'à ${strictlyAboveWorst} joueurs peuvent te dépasser strictement. Il resterait ${spotsLeft} place(s) à partager entre ${tiedPool} joueurs à ${targetPts} pts (ton OMW% : ${me.omw}%).`;
+      }
+
+      return {
+        targetPts,
+        myTable,
+        opp,
+        strictlyAboveWorst,
+        tiedWorst,
+        worstRankStrict,
+        worstRankWithTies,
+        status,
+        title,
+        desc,
+        criticalTables
+      };
+    }
+
+    function evalOutcome(pts1, pts2, targetPts) {
+      let above = 0, tied = 0;
+      if (pts1 > targetPts) above++; else if (pts1 === targetPts) tied++;
+      if (pts2 > targetPts) above++; else if (pts2 === targetPts) tied++;
+      return { above, tied };
+    }
+
+    // =========================================================================
+    // RENDU INTERFACE
+    // =========================================================================
+    function renderAll() {
+      const t = state.tournament;
+      if (!t) return;
+
+      el.tName.textContent = t.name;
+      el.tMeta.textContent = `${t.playerCount} joueurs · Top ${state.topCut}`;
+      el.tRoundBadge.textContent = `Ronde ${t.currentRound}`;
+
+      renderStandings();
+      renderAllTables();
+
+      const me = findSelectedPlayer();
+      if (!me) {
+        el.verdictContainer.innerHTML = `<div class="empty-state card">Le joueur <strong>${escapeHtml(state.selectedPlayerName)}</strong> n'est pas présent dans l'onglet <strong>Test</strong>.</div>`;
+        el.kpiGrid.innerHTML = "";
+        el.criticalTablesList.innerHTML = "";
+        return;
+      }
+
+      const analysis = computeDrawAnalysis(me);
+      renderVerdict(me, analysis);
+      renderCriticalTables(analysis);
+    }
+
+    function renderVerdict(me, a) {
+      el.verdictContainer.innerHTML = `
+        <div class="verdict-card ${a.status}">
+          <div class="verdict-header">
+            <div class="verdict-title">${a.title}</div>
+            <span class="table-tag">${a.myTable ? "Table " + a.myTable.table : "Bye"} ${a.opp ? "vs " + escapeHtml(a.opp.name) : ""}</span>
+          </div>
+          <div class="verdict-desc">${a.desc}</div>
+        </div>
+      `;
+
+      el.kpiGrid.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Position actuelle</div>
+          <div class="kpi-value">#${me.rank} · ${me.pts} pts</div>
+          <div class="kpi-sub">Score : ${escapeHtml(me.record)} · OMW ${me.omw}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Score après Draw</div>
+          <div class="kpi-value">${a.targetPts} pts</div>
+          <div class="kpi-sub">Pire rang (hors égalités) : #${a.worstRankStrict}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Zone d'égalité (${a.targetPts} pts)</div>
+          <div class="kpi-value">${a.tiedWorst} autre(s)</div>
+          <div class="kpi-sub">Pire rang (égalités incluses) : #${a.worstRankWithTies}</div>
+        </div>
+      `;
+    }
+
+    function renderCriticalTables(a) {
+      if (a.criticalTables.length === 0) {
+        el.criticalTablesList.innerHTML = `<div class="empty-state">Aucune autre table ne peut influencer ton classement sur cette ronde.</div>`;
+        return;
+      }
+
+      el.criticalTablesList.innerHTML = a.criticalTables.map(item => {
+        const { table, p1, p2, sim, outcomes } = item;
+        const drawTxt = `Draw = ${outcomes.DRAW.above} devant / ${outcomes.DRAW.tied} égal.`;
+        const playAbove = Math.max(outcomes.P1.above, outcomes.P2.above);
+        const playTxt = `Jouent = jusqu'à ${playAbove} devant`;
+
+        return `
+          <div class="table-row ${sim !== "UNDECIDED" ? "is-sim" : ""}">
+            <div class="match-info">
+              <div class="match-top">
+                <span class="table-tag">Table ${table.table}</span>
+                ${sim !== "UNDECIDED" ? '<span class="sim-tag">Simulé</span>' : ""}
+              </div>
+              <div class="match-players">
+                ${escapeHtml(p1.name)} <span class="pts">(${p1.pts} pts)</span>
+                vs
+                ${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span>
+              </div>
+              <div class="match-impact">${drawTxt} · ${playTxt}</div>
+            </div>
+            <div class="sim-group">
+              ${simButton(table.table, "UNDECIDED", "Indécis", sim)}
+              ${simButton(table.table, "P1", "Win A", sim)}
+              ${simButton(table.table, "DRAW", "Draw", sim)}
+              ${simButton(table.table, "P2", "Win B", sim)}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      bindSimButtons(el.criticalTablesList);
+    }
+
+    function renderAllTables() {
+      const me = findSelectedPlayer();
+      el.allTablesList.innerHTML = state.tournament.tables.map(t => {
+        const p1 = getPlayerById(t.p1);
+        const p2 = t.p2 ? getPlayerById(t.p2) : null;
+        const isMe = me && (t.p1 === me.id || t.p2 === me.id);
+        const sim = state.simulations[t.table] || "UNDECIDED";
+
+        return `
+          <div class="table-row ${isMe ? "is-me" : ""} ${sim !== "UNDECIDED" ? "is-sim" : ""}">
+            <div class="match-info">
+              <div class="match-top">
+                <span class="table-tag">Table ${t.table}</span>
+                ${isMe ? '<span class="sim-tag" style="background:var(--indigo-bg);color:#a5b4fc;border-color:var(--indigo-border);">Ta table</span>' : ""}
+              </div>
+              <div class="match-players">
+                ${escapeHtml(p1.name)} <span class="pts">(${p1.pts} pts)</span>
+                ${p2 ? `vs ${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span>` : `<span class="pts">— BYE</span>`}
+              </div>
+            </div>
+            ${(!isMe && p2) ? `
+              <div class="sim-group">
+                ${simButton(t.table, "UNDECIDED", "Indécis", sim)}
+                ${simButton(t.table, "P1", "Win A", sim)}
+                ${simButton(t.table, "DRAW", "Draw", sim)}
+                ${simButton(t.table, "P2", "Win B", sim)}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+
+      bindSimButtons(el.allTablesList);
+    }
+
+    function renderStandings() {
+      const me = findSelectedPlayer();
+      el.standingsBody.innerHTML = state.tournament.players.map((p, idx) => {
+        const isCutLine = (idx + 1) === state.topCut;
+        const isMe = me && p.id === me.id;
+        return `
+          <tr class="${isCutLine ? "cut-line" : ""} ${isMe ? "me-row" : ""}">
+            <td><strong>#${p.rank}</strong></td>
+            <td>${escapeHtml(p.name)}</td>
+            <td><strong>${p.pts}</strong></td>
+            <td>${escapeHtml(p.record)}</td>
+            <td>${p.omw}%</td>
+            <td>${p.gw}%</td>
+            <td>${p.ogw}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function simButton(tableNum, value, label, current) {
+      return `<button class="sim-btn ${current === value ? "active" : ""}" data-table="${tableNum}" data-val="${value}">${label}</button>`;
+    }
+
+    function bindSimButtons(container) {
+      container.querySelectorAll(".sim-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tNum = Number(btn.dataset.table);
+          const val = btn.dataset.val;
+          if (val === "UNDECIDED") delete state.simulations[tNum];
+          else state.simulations[tNum] = val;
+          renderAll();
+        });
+      });
+    }
+
+    function showError(msg) {
+      el.errorBox.textContent = msg;
+      el.errorBox.classList.remove("hidden");
+    }
+    function hideError() {
+      el.errorBox.classList.add("hidden");
+    }
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    // Lancement automatique au chargement de la page
+    loadData();
+  </script>
+</body>
+</html>
