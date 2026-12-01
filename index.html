@@ -516,7 +516,7 @@
           </div>
           <div>
             <div class="brand-title">Can I Draw</div>
-            <div class="brand-sub">Décision rapide Top Cut Lorcana</div>
+            <div class="brand-sub">Décision rapide top cut Lorcana</div>
           </div>
         </div>
         <div class="header-actions">
@@ -553,13 +553,13 @@
           </select>
         </div>
         <div class="field">
-          <label for="topCutSelect">Top Cut</label>
+          <label for="topCutSelect">Top cut</label>
           <select id="topCutSelect">
-            <option value="4">Top 4</option>
-            <option value="8" selected>Top 8</option>
-            <option value="16">Top 16</option>
-            <option value="32">Top 32</option>
-            <option value="64">Top 64</option>
+            <option value="4">top 4</option>
+            <option value="8" selected>top 8</option>
+            <option value="16">top 16</option>
+            <option value="32">top 32</option>
+            <option value="64">top 64</option>
           </select>
         </div>
       </div>
@@ -570,7 +570,7 @@
 
       <div class="card hidden" id="simulatorCard" style="margin-top: 14px;">
         <div class="section-head">
-          <div class="section-title">Tables qui peuvent faire basculer ton Top Cut</div>
+          <div class="section-title">Tables qui peuvent faire basculer ton top cut</div>
           <div class="quick-btns">
             <button class="mini-btn" id="btnSimAllDraw">Tous Draw</button>
             <button class="mini-btn" id="btnSimAllPlay">Tous jouent</button>
@@ -659,7 +659,6 @@
       standingsBody: document.getElementById("standingsBody")
     };
 
-    // Helper singulier (0 ou 1) / pluriel (2+)
     function plural(n, singular, pluralWord) {
       return n > 1 ? pluralWord : singular;
     }
@@ -787,7 +786,7 @@
     }
 
     // =========================================================================
-    // CALCUL DES JOUEURS ASSURÉS DE FINIR EN TOP CUT (Y COMPRIS DRAW MUTUELLE)
+    // JOUEURS ASSURÉS DU TOP & JOUEURS ENCORE EN LICE
     // =========================================================================
     function isScoreGuaranteedLastRound(playerId, myFinalPts, oppFinalPts) {
       const t = state.tournament;
@@ -827,11 +826,10 @@
       return maxOthersAtLeast < state.topCut;
     }
 
-    function countGuaranteedInTopCut(roundsLeft) {
+    function getLockedIdsInTopCut(roundsLeft) {
       const t = state.tournament;
-      if (!t || roundsLeft >= 3) return 0;
-
       const lockedIds = new Set();
+      if (!t || roundsLeft >= 3) return lockedIds;
 
       if (roundsLeft === 1) {
         t.tables.forEach(tb => {
@@ -883,7 +881,59 @@
         });
       }
 
-      return Math.min(lockedIds.size, state.topCut);
+      return lockedIds;
+    }
+
+    // Calcule combien de joueurs (hors déjà assurés) peuvent encore mathématiquement finir en top cut
+    function getContendersInfo(lockedIds, meId) {
+      const t = state.tournament;
+      const contenderIds = new Set();
+
+      t.players.forEach(p => {
+        if (lockedIds.has(p.id)) return;
+        const maxScore = p.pts + 3; // Score si p gagne cette dernière ronde
+        let minOthersStrictlyAbove = 0;
+
+        t.tables.forEach(tb => {
+          if (tb.p1 === p.id || tb.p2 === p.id) {
+            const oppId = tb.p1 === p.id ? tb.p2 : tb.p1;
+            if (oppId) {
+              const opp = getPlayerById(oppId);
+              if (opp.pts > maxScore) minOthersStrictlyAbove++;
+            }
+            return;
+          }
+          if (tb.isBye) {
+            const b = getPlayerById(tb.p1);
+            if (b.pts + 3 > maxScore) minOthersStrictlyAbove++;
+            return;
+          }
+          const a = getPlayerById(tb.p1);
+          const b = getPlayerById(tb.p2);
+          const sim = state.simulations[tb.table] || "UNDECIDED";
+          if (sim === "P1") {
+            minOthersStrictlyAbove += (a.pts + 3 > maxScore ? 1 : 0) + (b.pts > maxScore ? 1 : 0);
+          } else if (sim === "P2") {
+            minOthersStrictlyAbove += (a.pts > maxScore ? 1 : 0) + (b.pts + 3 > maxScore ? 1 : 0);
+          } else if (sim === "DRAW") {
+            minOthersStrictlyAbove += (a.pts + 1 > maxScore ? 1 : 0) + (b.pts + 1 > maxScore ? 1 : 0);
+          } else {
+            const c1 = (a.pts + 3 > maxScore ? 1 : 0) + (b.pts > maxScore ? 1 : 0);
+            const c2 = (a.pts + 1 > maxScore ? 1 : 0) + (b.pts + 1 > maxScore ? 1 : 0);
+            const c3 = (a.pts > maxScore ? 1 : 0) + (b.pts + 3 > maxScore ? 1 : 0);
+            minOthersStrictlyAbove += Math.min(c1, c2, c3);
+          }
+        });
+
+        if (minOthersStrictlyAbove < state.topCut) {
+          contenderIds.add(p.id);
+        }
+      });
+
+      return {
+        count: contenderIds.size,
+        meInContention: contenderIds.has(meId)
+      };
     }
 
     // =========================================================================
@@ -894,7 +944,8 @@
       const roundsLeft = Math.max(1, (t.totalRounds || t.currentRound) - t.currentRound + 1);
       const myTable = t.tables.find(tb => tb.p1 === me.id || tb.p2 === me.id);
       const opp = myTable ? getPlayerById(myTable.p1 === me.id ? myTable.p2 : myTable.p1) : null;
-      const guaranteedCount = countGuaranteedInTopCut(roundsLeft);
+      const lockedIds = getLockedIdsInTopCut(roundsLeft);
+      const guaranteedCount = Math.min(lockedIds.size, state.topCut);
       const remainingSpots = Math.max(0, state.topCut - guaranteedCount);
 
       if (roundsLeft >= 3) {
@@ -912,7 +963,7 @@
           worstRankWithTies: "—",
           status: "no",
           title: `NON — Trop tôt pour Draw (${roundsLeft} rondes restantes)`,
-          desc: `Il reste encore ${roundsLeft} rondes suisses à jouer (Ronde ${t.currentRound}/${t.totalRounds}). Il est impossible de sécuriser un Top ${state.topCut} avec une Draw dès maintenant : il faut jouer.`,
+          desc: `Il reste encore ${roundsLeft} rondes suisses à jouer (Ronde ${t.currentRound}/${t.totalRounds}). Il est impossible de sécuriser un top ${state.topCut} avec une Draw dès maintenant : il faut jouer.`,
           criticalTables: [],
           tableDetails: [],
           safeTablesCount: 0,
@@ -924,10 +975,10 @@
         return computePenultimateRound(me, myTable, opp, guaranteedCount, remainingSpots);
       }
 
-      return computeLastRound(me, myTable, opp, guaranteedCount, remainingSpots);
+      return computeLastRound(me, myTable, opp, lockedIds, guaranteedCount, remainingSpots);
     }
 
-    function computeLastRound(me, myTable, opp, guaranteedCount, remainingSpots) {
+    function computeLastRound(me, myTable, opp, lockedIds, guaranteedCount, remainingSpots) {
       const targetPts = me.pts + 1;
       let strictlyAboveWorst = 0;
       let atLeastWorst = 0;
@@ -1011,10 +1062,17 @@
       const worstRankStrict = strictlyAboveWorst + 1;
       const worstRankWithTies = atLeastWorst + 1;
       const hasSimulations = Object.keys(state.simulations).length > 0;
+      const contenders = getContendersInfo(lockedIds, me.id);
 
       let status = "no";
       let title = "NON — Il faut jouer";
-      let desc = `Trop de joueurs te dépassent : jusqu'à ${strictlyAboveWorst} ${plural(strictlyAboveWorst, "joueur peut", "joueurs peuvent")} finir au-dessus de ${targetPts} pts (pour un Top ${state.topCut}).`;
+      let desc = "";
+
+      if (contenders.meInContention) {
+        desc = `${contenders.count} ${plural(contenders.count, "joueur", "joueurs")} (dont toi) ${plural(contenders.count, "est encore en lice", "sont encore en lice")} pour le top ${state.topCut}.`;
+      } else {
+        desc = `Tu es déjà éliminé mathématiquement du top ${state.topCut}, même en gagnant cette ronde.`;
+      }
 
       if (worstRankWithTies <= state.topCut) {
         status = "lock";
@@ -1153,7 +1211,7 @@
       const roundsTxt = roundsLeft === 1 ? "il reste 1 ronde à jouer" : `il reste ${roundsLeft} rondes à jouer`;
 
       el.tName.textContent = t.name;
-      el.tMeta.textContent = `${t.playerCount} ${plural(t.playerCount, "joueur", "joueurs")} · Top ${state.topCut} · ${roundsTxt}`;
+      el.tMeta.textContent = `${t.playerCount} ${plural(t.playerCount, "joueur", "joueurs")} · top ${state.topCut} · ${roundsTxt}`;
       el.tRoundBadge.textContent = `Ronde ${t.currentRound} / ${t.totalRounds}`;
 
       renderStandings();
@@ -1271,7 +1329,6 @@
       el.reasoningCard.classList.remove("hidden");
       updateReasoningToggleUI();
 
-      // Cas EARLY (3+ rondes restantes)
       if (a.mode === "EARLY") {
         el.reasoningBody.innerHTML = `
           <div class="r-step">
@@ -1285,7 +1342,6 @@
         return;
       }
 
-      // Cas PENULTIMATE (avant-dernière ronde)
       if (a.mode === "PENULTIMATE") {
         const oppTxt = a.opp
           ? `Ton adversaire <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) finirait à ${a.opp.pts + 1} pts après cette ronde, et pourrait atteindre <strong>${a.opp.pts + 4} pts</strong> à la dernière ronde.`
@@ -1318,7 +1374,6 @@
         return;
       }
 
-      // Cas LAST (dernière ronde — adapté aux simulations)
       let oppLine = `Tu as un Bye sur cette ronde.`;
       if (a.opp) {
         const oppFinal = a.opp.pts + 1;
