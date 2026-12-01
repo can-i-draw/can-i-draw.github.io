@@ -242,6 +242,9 @@
       color: var(--text-main);
       margin-bottom: 6px;
     }
+    .verdict-spots.no-desc {
+      margin-bottom: 16px;
+    }
 
     .verdict-desc {
       font-size: 14px;
@@ -884,14 +887,13 @@
       return lockedIds;
     }
 
-    // Calcule combien de joueurs (hors déjà assurés) peuvent encore mathématiquement finir en top cut
     function getContendersInfo(lockedIds, meId) {
       const t = state.tournament;
       const contenderIds = new Set();
 
       t.players.forEach(p => {
         if (lockedIds.has(p.id)) return;
-        const maxScore = p.pts + 3; // Score si p gagne cette dernière ronde
+        const maxScore = p.pts + 3;
         let minOthersStrictlyAbove = 0;
 
         t.tables.forEach(tb => {
@@ -964,6 +966,7 @@
           status: "no",
           title: `NON — Trop tôt pour Draw (${roundsLeft} rondes restantes)`,
           desc: `Il reste encore ${roundsLeft} rondes suisses à jouer (Ronde ${t.currentRound}/${t.totalRounds}). Il est impossible de sécuriser un top ${state.topCut} avec une Draw dès maintenant : il faut jouer.`,
+          mergeDescIntoSpots: false,
           criticalTables: [],
           tableDetails: [],
           safeTablesCount: 0,
@@ -1067,9 +1070,11 @@
       let status = "no";
       let title = "NON — Il faut jouer";
       let desc = "";
+      let mergeDescIntoSpots = false;
 
       if (contenders.meInContention) {
         desc = `${contenders.count} ${plural(contenders.count, "joueur", "joueurs")} (dont toi) ${plural(contenders.count, "est encore en lice", "sont encore en lice")} pour le top ${state.topCut}.`;
+        mergeDescIntoSpots = true;
       } else {
         desc = `Tu es déjà éliminé mathématiquement du top ${state.topCut}, même en gagnant cette ronde.`;
       }
@@ -1078,10 +1083,12 @@
         status = "lock";
         title = "OUI — Draw 100 % sûre";
         desc = `Avec ${targetPts} pts, tu finis au pire #${worstRankWithTies} sur ${state.topCut}. Tu es assuré de passer quoi qu'il arrive aux autres tables.`;
+        mergeDescIntoSpots = false;
       } else if (worstRankStrict <= state.topCut) {
         status = "risk";
         title = "ATTENTION — Dépend des tables / tiebreakers";
         desc = `Tu peux finir jusqu'à #${worstRankWithTies} si des tables font Draw et que tu perds les tiebreakers (ton OMW% : ${me.omw}%). Simule les tables ci-dessous pour vérifier.`;
+        mergeDescIntoSpots = false;
       }
 
       return {
@@ -1099,6 +1106,7 @@
         status,
         title,
         desc,
+        mergeDescIntoSpots,
         criticalTables,
         tableDetails,
         safeTablesCount,
@@ -1179,6 +1187,7 @@
         status,
         title,
         desc,
+        mergeDescIntoSpots: false,
         criticalTables: [],
         tableDetails: [],
         safeTablesCount: 0,
@@ -1246,7 +1255,13 @@
       }
 
       const zTxt = `il reste ${a.remainingSpots} ${plural(a.remainingSpots, "place", "places")}`;
-      const spotsLine = `${yTxt}, ${zTxt}`;
+      const spotsLine = a.mergeDescIntoSpots
+        ? `${yTxt}, ${zTxt}. ${a.desc}`
+        : `${yTxt}, ${zTxt}`;
+
+      const descHtml = a.mergeDescIntoSpots
+        ? ""
+        : `<div class="verdict-desc">${a.desc}</div>`;
 
       const scoreLabel = a.mode === "PENULTIMATE" ? "Si double Draw" : "Après Draw";
       const scoreSub = a.mode === "PENULTIMATE"
@@ -1257,8 +1272,8 @@
         <div class="verdict-card ${a.status}">
           <div class="verdict-eyebrow">${eyebrow}</div>
           <div class="verdict-title">${a.title}</div>
-          <div class="verdict-spots">${spotsLine}</div>
-          <div class="verdict-desc">${a.desc}</div>
+          <div class="verdict-spots ${a.mergeDescIntoSpots ? "no-desc" : ""}">${spotsLine}</div>
+          ${descHtml}
           <div class="summary-strip">
             <div class="stat-item">
               <div class="stat-label">Ta position</div>
@@ -1271,7 +1286,7 @@
               <div class="stat-sub">${scoreSub}</div>
             </div>
             <div class="stat-item">
-              <div class="stat-label">Ta table</div>
+              <div class="stat-label">Ta ronde</div>
               <div class="stat-val">${a.myTable ? "Table " + a.myTable.table : "Bye"}</div>
               <div class="stat-sub">${a.opp ? "vs " + escapeHtml(a.opp.name) : "Victoire auto"}</div>
             </div>
