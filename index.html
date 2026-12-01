@@ -1368,7 +1368,7 @@
       } else if (a.status === "risk") {
         conclusionTxt = `Tu es dans le top ${state.topCut} si tu gagnes tes tiebreakers (<strong>#${a.worstRankStrict}</strong>), mais tu peux tomber <strong>#${a.worstRankWithTies}</strong> si des tables créent des égalités à ${a.targetPts} pts et que tu passes derrière à l'OMW% (ton OMW% actuel : <strong>${me.omw}%</strong>).`;
       } else {
-        conclusionTxt = `Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement devant ${a.targetPts} pts (rang <strong>#${a.worstRankStrict}</strong> > top ${state.topCut}). Faire Draw ne suffit pas : il faut jouer pour gagner.`;
+        conclusionTxt = `Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement devant toi si tu as ${a.targetPts} pts. Faire Draw ne suffit pas : il faut jouer pour gagner.`;
       }
 
       el.reasoningBody.innerHTML = `
