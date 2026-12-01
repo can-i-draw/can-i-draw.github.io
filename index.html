@@ -634,67 +634,108 @@
     }
 
     // =========================================================================
-    // CALCUL DU NOMBRE DE JOUEURS ASSURÉS DE FINIR EN TOP CUT
+    // CALCUL DES JOUEURS ASSURÉS DE FINIR EN TOP CUT (Y COMPRIS DRAW MUTUELLE)
     // =========================================================================
+    function isScoreGuaranteedLastRound(playerId, myFinalPts, oppFinalPts) {
+      const t = state.tournament;
+      let maxOthersAtLeast = 0;
+
+      t.tables.forEach(tb => {
+        if (tb.p1 === playerId || tb.p2 === playerId) {
+          const oppId = tb.p1 === playerId ? tb.p2 : tb.p1;
+          if (oppId && oppFinalPts >= myFinalPts) maxOthersAtLeast++;
+          return;
+        }
+        if (tb.isBye) {
+          const b = getPlayerById(tb.p1);
+          if (b.pts + 3 >= myFinalPts) maxOthersAtLeast++;
+          return;
+        }
+        const a = getPlayerById(tb.p1);
+        const b = getPlayerById(tb.p2);
+        const sim = state.simulations[tb.table] || "UNDECIDED";
+        if (sim === "P1") {
+          if (a.pts + 3 >= myFinalPts) maxOthersAtLeast++;
+          if (b.pts >= myFinalPts) maxOthersAtLeast++;
+        } else if (sim === "P2") {
+          if (a.pts >= myFinalPts) maxOthersAtLeast++;
+          if (b.pts + 3 >= myFinalPts) maxOthersAtLeast++;
+        } else if (sim === "DRAW") {
+          if (a.pts + 1 >= myFinalPts) maxOthersAtLeast++;
+          if (b.pts + 1 >= myFinalPts) maxOthersAtLeast++;
+        } else {
+          const c1 = (a.pts + 3 >= myFinalPts ? 1 : 0) + (b.pts >= myFinalPts ? 1 : 0);
+          const c2 = (a.pts + 1 >= myFinalPts ? 1 : 0) + (b.pts + 1 >= myFinalPts ? 1 : 0);
+          const c3 = (a.pts >= myFinalPts ? 1 : 0) + (b.pts + 3 >= myFinalPts ? 1 : 0);
+          maxOthersAtLeast += Math.max(c1, c2, c3);
+        }
+      });
+
+      return maxOthersAtLeast < state.topCut;
+    }
+
     function countGuaranteedInTopCut(roundsLeft) {
       const t = state.tournament;
       if (!t || roundsLeft >= 3) return 0;
 
-      let guaranteed = 0;
-      const maxGainOther = roundsLeft === 1 ? 3 : 6;
+      const lockedIds = new Set();
 
-      t.players.forEach(p => {
-        const pMinScore = p.pts;
-        let maxOthersAtLeast = 0;
+      if (roundsLeft === 1) {
+        t.tables.forEach(tb => {
+          if (tb.isBye) {
+            const p1 = getPlayerById(tb.p1);
+            if (isScoreGuaranteedLastRound(p1.id, p1.pts + 3, -1)) {
+              lockedIds.add(p1.id);
+            }
+            return;
+          }
 
-        if (roundsLeft === 1) {
-          t.tables.forEach(tb => {
-            if (tb.p1 === p.id || tb.p2 === p.id) {
-              const oppId = tb.p1 === p.id ? tb.p2 : tb.p1;
-              if (oppId) {
-                const opp = getPlayerById(oppId);
-                if (opp.pts + 3 >= pMinScore) maxOthersAtLeast++;
-              }
-              return;
+          const p1 = getPlayerById(tb.p1);
+          const p2 = getPlayerById(tb.p2);
+          const sim = state.simulations[tb.table] || "UNDECIDED";
+
+          if (sim === "P1") {
+            if (isScoreGuaranteedLastRound(p1.id, p1.pts + 3, p2.pts)) lockedIds.add(p1.id);
+            if (isScoreGuaranteedLastRound(p2.id, p2.pts, p1.pts + 3)) lockedIds.add(p2.id);
+          } else if (sim === "P2") {
+            if (isScoreGuaranteedLastRound(p1.id, p1.pts, p2.pts + 3)) lockedIds.add(p1.id);
+            if (isScoreGuaranteedLastRound(p2.id, p2.pts + 3, p1.pts)) lockedIds.add(p2.id);
+          } else if (sim === "DRAW") {
+            if (isScoreGuaranteedLastRound(p1.id, p1.pts + 1, p2.pts + 1)) lockedIds.add(p1.id);
+            if (isScoreGuaranteedLastRound(p2.id, p2.pts + 1, p1.pts + 1)) lockedIds.add(p2.id);
+          } else {
+            // 1. Lock même en perdant
+            const p1LockLoss = isScoreGuaranteedLastRound(p1.id, p1.pts, p2.pts + 3);
+            const p2LockLoss = isScoreGuaranteedLastRound(p2.id, p2.pts, p1.pts + 3);
+            if (p1LockLoss) lockedIds.add(p1.id);
+            if (p2LockLoss) lockedIds.add(p2.id);
+
+            // 2. Draw mutuelle sûre : les deux joueurs passent à 100% s'ils font Draw
+            const p1LockDraw = isScoreGuaranteedLastRound(p1.id, p1.pts + 1, p2.pts + 1);
+            const p2LockDraw = isScoreGuaranteedLastRound(p2.id, p2.pts + 1, p1.pts + 1);
+            if (p1LockDraw && p2LockDraw) {
+              lockedIds.add(p1.id);
+              lockedIds.add(p2.id);
             }
-            if (tb.isBye) {
-              const b = getPlayerById(tb.p1);
-              if (b.pts + 3 >= pMinScore) maxOthersAtLeast++;
-              return;
-            }
-            const a = getPlayerById(tb.p1);
-            const b = getPlayerById(tb.p2);
-            const sim = state.simulations[tb.table] || "UNDECIDED";
-            if (sim === "P1") {
-              if (a.pts + 3 >= pMinScore) maxOthersAtLeast++;
-              if (b.pts >= pMinScore) maxOthersAtLeast++;
-            } else if (sim === "P2") {
-              if (a.pts >= pMinScore) maxOthersAtLeast++;
-              if (b.pts + 3 >= pMinScore) maxOthersAtLeast++;
-            } else if (sim === "DRAW") {
-              if (a.pts + 1 >= pMinScore) maxOthersAtLeast++;
-              if (b.pts + 1 >= pMinScore) maxOthersAtLeast++;
-            } else {
-              const c1 = (a.pts + 3 >= pMinScore ? 1 : 0) + (b.pts >= pMinScore ? 1 : 0);
-              const c2 = (a.pts + 1 >= pMinScore ? 1 : 0) + (b.pts + 1 >= pMinScore ? 1 : 0);
-              const c3 = (a.pts >= pMinScore ? 1 : 0) + (b.pts + 3 >= pMinScore ? 1 : 0);
-              maxOthersAtLeast += Math.max(c1, c2, c3);
-            }
-          });
-        } else {
+          }
+        });
+      } else {
+        // Avant-dernière ronde (2 rondes restantes) : lock même en perdant ou double Draw sûre
+        t.players.forEach(p => {
+          let maxOthersLoss = 0;
+          let maxOthersDoubleDraw = 0;
           t.players.forEach(other => {
-            if (other.id !== p.id && other.pts + maxGainOther >= pMinScore) {
-              maxOthersAtLeast++;
-            }
+            if (other.id === p.id) return;
+            if (other.pts + 6 >= p.pts) maxOthersLoss++;
+            if (other.pts + 6 >= p.pts + 2) maxOthersDoubleDraw++;
           });
-        }
+          if (maxOthersLoss < state.topCut || maxOthersDoubleDraw < state.topCut) {
+            lockedIds.add(p.id);
+          }
+        });
+      }
 
-        if (maxOthersAtLeast < state.topCut) {
-          guaranteed++;
-        }
-      });
-
-      return Math.min(guaranteed, state.topCut);
+      return Math.min(lockedIds.size, state.topCut);
     }
 
     // =========================================================================
