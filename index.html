@@ -145,8 +145,8 @@
       border-color: var(--indigo-border);
     }
 
-    main {
-      padding: 18px 0 56px;
+    main.container {
+      padding: 14px 20px 56px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -314,7 +314,7 @@
     .table-row.is-me { border-color: var(--indigo-border); background: rgba(99, 102, 241, 0.06); }
     .table-row.is-sim { border-color: var(--amber-border); }
 
-    .match-info { display: flex; flex-direction: column; gap: 3px; min-width: 220px; flex: 1; }
+    .match-info { display: flex; flex-direction: column; gap: 4px; min-width: 220px; flex: 1; }
     .match-top { display: flex; align-items: center; gap: 6px; }
     .table-tag {
       font-size: 11px;
@@ -334,8 +334,29 @@
       color: #fbbf24;
       border: 1px solid var(--amber-border);
     }
-    .match-players { font-size: 13px; font-weight: 600; }
+    .match-players {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
     .match-players span.pts { color: var(--text-muted); font-weight: 500; font-size: 12px; }
+    .match-players span.vs { color: var(--text-muted); font-weight: 500; font-size: 12px; margin: 0 2px; }
+    .player-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--bg-pill-active);
+      color: #c7d2fe;
+      border: 1px solid var(--indigo-border);
+    }
     .match-impact { font-size: 11px; color: var(--text-muted); }
 
     .sim-group { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -773,8 +794,8 @@
 
     function computeLastRound(me, myTable, opp, guaranteedCount, remainingSpots) {
       const targetPts = me.pts + 1;
-      let strictlyAboveWorst = 0; // Pire cas strict (si tu gagnes tous tes tiebreakers)
-      let atLeastWorst = 0;       // Pire cas égalités incluses (si tu perds tous tes tiebreakers)
+      let strictlyAboveWorst = 0;
+      let atLeastWorst = 0;
 
       if (opp) {
         if (opp.pts + 1 > targetPts) {
@@ -996,11 +1017,11 @@
 
       let yTxt = "";
       if (a.guaranteedCount === 0) {
-        yTxt = `Aucun joueur n'est assuré de finir en Top ${state.topCut}`;
+        yTxt = `Aucun joueur n'est assuré de finir en top ${state.topCut}`;
       } else if (a.guaranteedCount === 1) {
-        yTxt = `1 joueur est assuré de finir en Top ${state.topCut}`;
+        yTxt = `1 joueur est assuré de finir en top ${state.topCut}`;
       } else {
-        yTxt = `${a.guaranteedCount} joueurs sont assurés de finir en Top ${state.topCut}`;
+        yTxt = `${a.guaranteedCount} joueurs sont assurés de finir en top ${state.topCut}`;
       }
 
       const zTxt = a.remainingSpots <= 1
@@ -1064,9 +1085,11 @@
                 ${sim !== "UNDECIDED" ? '<span class="sim-tag">Simulé</span>' : ""}
               </div>
               <div class="match-players">
-                ${escapeHtml(p1.name)} <span class="pts">(${p1.pts} pts)</span>
-                vs
-                ${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span>
+                <span class="player-badge">A</span>
+                <span>${escapeHtml(p1.name)} <span class="pts">(${p1.pts} pts)</span></span>
+                <span class="vs">vs</span>
+                <span class="player-badge">B</span>
+                <span>${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span></span>
               </div>
               <div class="match-impact">Si Draw : ${drawPart} · Si jouent : ${playPart}</div>
             </div>
@@ -1090,6 +1113,7 @@
         const p2 = t.p2 ? getPlayerById(t.p2) : null;
         const isMe = me && (t.p1 === me.id || t.p2 === me.id);
         const sim = state.simulations[t.table] || "UNDECIDED";
+        const showAB = !isMe && p2;
 
         return `
           <div class="table-row ${isMe ? "is-me" : ""} ${sim !== "UNDECIDED" ? "is-sim" : ""}">
@@ -1099,11 +1123,14 @@
                 ${isMe ? '<span class="sim-tag" style="background:var(--indigo-bg);color:#a5b4fc;border-color:var(--indigo-border);">Ta table</span>' : ""}
               </div>
               <div class="match-players">
-                ${escapeHtml(p1.name)} <span class="pts">(${p1.pts} pts)</span>
-                ${p2 ? `vs ${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span>` : `<span class="pts">— BYE</span>`}
+                ${showAB ? '<span class="player-badge">A</span>' : ""}
+                <span>${escapeHtml(p1.name)} <span class="pts">(${p1.pts} pts)</span></span>
+                ${p2
+                  ? `<span class="vs">vs</span>${showAB ? '<span class="player-badge">B</span>' : ""}<span>${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span></span>`
+                  : `<span class="pts">— BYE</span>`}
               </div>
             </div>
-            ${(!isMe && p2) ? `
+            ${showAB ? `
               <div class="sim-group">
                 ${simButton(t.table, "UNDECIDED", "Indécis", sim)}
                 ${simButton(t.table, "P1", "Win A", sim)}
