@@ -56,7 +56,6 @@
       background: linear-gradient(90deg, #f59e0b 0%, #a855f7 20%, #10b981 40%, #ef4444 60%, #3b82f6 80%, #94a3b8 100%);
     }
 
-    /* Même conteneur strict pour le header et le corps */
     .container {
       width: 100%;
       max-width: 760px;
@@ -78,11 +77,7 @@
       margin-bottom: 12px;
       flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
       width: 32px;
       height: 32px;
@@ -101,11 +96,7 @@
     .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
     .brand-sub { font-size: 11px; color: var(--text-muted); }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
     .badge-mode {
       font-size: 11px;
       font-weight: 600;
@@ -134,10 +125,7 @@
     .icon-btn:hover { color: var(--text-main); border-color: #3b4b6b; }
     .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .tabs {
-      display: flex;
-      gap: 6px;
-    }
+    .tabs { display: flex; gap: 6px; }
     .tab-btn {
       padding: 6px 13px;
       border-radius: 999px;
@@ -171,7 +159,6 @@
       padding: 14px 16px;
     }
 
-    /* Barre tournoi + sélection compacte */
     .top-bar {
       display: flex;
       align-items: center;
@@ -197,9 +184,7 @@
       grid-template-columns: 1fr 140px;
       gap: 10px;
     }
-    @media (max-width: 520px) {
-      .controls-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 520px) { .controls-grid { grid-template-columns: 1fr; } }
     .field label {
       display: block;
       font-size: 10px;
@@ -224,7 +209,6 @@
     }
     select:focus { border-color: var(--indigo); }
 
-    /* Carte Verdict principale — ultra lisible */
     .verdict-card {
       border-radius: 14px;
       padding: 20px;
@@ -243,7 +227,7 @@
       margin-bottom: 4px;
     }
     .verdict-title {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       letter-spacing: -0.02em;
       margin-bottom: 6px;
@@ -258,7 +242,6 @@
       margin-bottom: 16px;
     }
 
-    /* Bandeau des 3 chiffres clés intégrés au verdict */
     .summary-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -266,9 +249,7 @@
       padding-top: 14px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
-    @media (max-width: 560px) {
-      .summary-strip { grid-template-columns: 1fr; gap: 8px; }
-    }
+    @media (max-width: 560px) { .summary-strip { grid-template-columns: 1fr; gap: 8px; } }
     .stat-item {
       background: rgba(11, 15, 25, 0.45);
       border: 1px solid rgba(255, 255, 255, 0.06);
@@ -286,7 +267,6 @@
     .stat-val { font-size: 15px; font-weight: 700; }
     .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 
-    /* Simulateur de tables */
     .section-head {
       display: flex;
       align-items: center;
@@ -363,13 +343,8 @@
       cursor: pointer;
     }
     .sim-btn:hover { color: var(--text-main); }
-    .sim-btn.active {
-      background: var(--indigo);
-      border-color: var(--indigo);
-      color: #fff;
-    }
+    .sim-btn.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
 
-    /* Tableau classement */
     .standings-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
@@ -380,10 +355,7 @@
       padding: 8px;
       border-bottom: 1px solid var(--border);
     }
-    td {
-      padding: 9px 8px;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.5);
-    }
+    td { padding: 9px 8px; border-bottom: 1px solid rgba(30, 41, 59, 0.5); }
     tr.cut-line td { border-bottom: 2px dashed var(--amber); }
     tr.me-row { background: rgba(99, 102, 241, 0.12); }
 
@@ -437,7 +409,6 @@
   <main class="container">
     <div id="errorBox" class="alert-box hidden"></div>
 
-    <!-- Sélection rapide -->
     <section class="card">
       <div class="top-bar">
         <div>
@@ -467,11 +438,9 @@
       </div>
     </section>
 
-    <!-- ONGLET 1 : DÉCISION -->
     <section id="tab-analyse" class="tab-panel">
       <div id="verdictContainer"></div>
 
-      <!-- Simulateur affiché uniquement s'il y a des tables décisives -->
       <div class="card hidden" id="simulatorCard" style="margin-top: 14px;">
         <div class="section-head">
           <div class="section-title">Tables qui peuvent faire basculer ton Top Cut</div>
@@ -485,7 +454,6 @@
       </div>
     </section>
 
-    <!-- ONGLET 2 : TABLES -->
     <section id="tab-tables" class="tab-panel hidden">
       <div class="card">
         <div class="section-head">
@@ -495,7 +463,6 @@
       </div>
     </section>
 
-    <!-- ONGLET 3 : CLASSEMENT -->
     <section id="tab-standings" class="tab-panel hidden">
       <div class="card">
         <div class="section-head">
@@ -658,11 +625,44 @@
       return state.tournament.players.find(p => p.name.toLowerCase() === target) || null;
     }
 
+    // =========================================================================
+    // MOTEUR DE CALCUL MULTI-RONDES
+    // =========================================================================
     function computeDrawAnalysis(me) {
-      const targetPts = me.pts + 1;
-      const myTable = state.tournament.tables.find(t => t.p1 === me.id || t.p2 === me.id);
+      const t = state.tournament;
+      const roundsLeft = Math.max(1, (t.totalRounds || t.currentRound) - t.currentRound + 1);
+      const myTable = t.tables.find(tb => tb.p1 === me.id || tb.p2 === me.id);
       const opp = myTable ? getPlayerById(myTable.p1 === me.id ? myTable.p2 : myTable.p1) : null;
 
+      // CAS 1 : Plus de 2 rondes restantes (trop tôt pour une Draw)
+      if (roundsLeft >= 3) {
+        return {
+          mode: "EARLY",
+          roundsLeft,
+          targetPts: me.pts + 1,
+          myTable,
+          opp,
+          worstRankWithTies: "—",
+          status: "no",
+          title: `NON — Trop tôt pour Draw (${roundsLeft} rondes restantes)`,
+          desc: `Il reste encore ${roundsLeft} rondes suisses à jouer (Ronde ${t.currentRound}/${t.totalRounds}). Il est impossible de sécuriser un Top ${state.topCut} avec une Draw dès maintenant : il faut jouer.`,
+          criticalTables: [],
+          hasSimulations: false
+        };
+      }
+
+      // CAS 2 : Avant-dernière ronde (2 rondes restantes -> calcul Double Draw)
+      if (roundsLeft === 2) {
+        return computePenultimateRound(me, myTable, opp);
+      }
+
+      // CAS 3 : Dernière ronde (1 ronde restante -> calcul exact table par table)
+      return computeLastRound(me, myTable, opp);
+    }
+
+    // Calcul exact pour la DERNIÈRE ronde (1 ronde restante)
+    function computeLastRound(me, myTable, opp) {
+      const targetPts = me.pts + 1;
       let strictlyAboveWorst = 0;
       let tiedWorst = 0;
 
@@ -702,18 +702,13 @@
         );
 
         const isCritical = maxTouch > 0 && (maxAbove !== minAbove || outcomes.DRAW.tied > 0 || outcomes.P1.tied > 0 || outcomes.P2.tied > 0);
-        if (isCritical) {
-          criticalTables.push({ table: t, p1, p2, sim, outcomes });
-        }
+        if (isCritical) criticalTables.push({ table: t, p1, p2, sim, outcomes });
 
         if (sim !== "UNDECIDED") {
           strictlyAboveWorst += outcomes[sim].above;
           tiedWorst += outcomes[sim].tied;
         } else {
-          const worst = [outcomes.P1, outcomes.DRAW, outcomes.P2].sort((a, b) => {
-            if (b.above !== a.above) return b.above - a.above;
-            return b.tied - a.tied;
-          })[0];
+          const worst = [outcomes.P1, outcomes.DRAW, outcomes.P2].sort((a, b) => (b.above - a.above) || (b.tied - a.tied))[0];
           strictlyAboveWorst += worst.above;
           tiedWorst += worst.tied;
         }
@@ -740,12 +735,11 @@
       }
 
       return {
+        mode: "LAST",
+        roundsLeft: 1,
         targetPts,
         myTable,
         opp,
-        strictlyAboveWorst,
-        tiedWorst,
-        worstRankStrict,
         worstRankWithTies,
         status,
         title,
@@ -755,6 +749,95 @@
       };
     }
 
+    // Calcul pour l'AVANT-DERNIÈRE ronde (2 rondes restantes : Double Draw = P + 2)
+    function computePenultimateRound(me, myTable, opp) {
+      const targetPts = me.pts + 2; // Score final si Double Draw (Draw maintenant + Draw dernière ronde)
+      const otherPlayers = state.tournament.players.filter(p => p.id !== me.id);
+      const totalOtherMatchesNextRound = Math.floor((state.tournament.players.length - 2) / 2);
+
+      // On simule le pire cas de la ronde actuelle + la dernière ronde :
+      // Combien d'autres joueurs peuvent finir strictement > targetPts, ou >= targetPts ?
+      let alreadyAboveAfterR = 0; // Joueurs qui peuvent déjà être > targetPts dès la fin de cette ronde
+      let canReachAboveInLastR = 0; // Joueurs qui peuvent finir > targetPts après les 2 rondes
+      let canTieInLastR = 0;        // Joueurs qui peuvent au mieux finir == targetPts après les 2 rondes
+
+      // Mon adversaire actuel (si on Draw ensemble maintenant -> opp.pts + 1, puis au mieux +3 à la dernière -> opp.pts + 4)
+      if (opp) {
+        const oppMax = opp.pts + 4;
+        if (oppMax > targetPts) canReachAboveInLastR++;
+        else if (oppMax === targetPts) canTieInLastR++;
+      }
+
+      // Pour chaque autre table de cette ronde :
+      // Dans le pire cas sur 2 rondes, chaque table génère au max 2 joueurs pouvant dépasser targetPts
+      // (par exemple si les 2 font Draw + Win = +4 pts, ou Win + Draw = +4 pts)
+      state.tournament.tables.forEach(t => {
+        if (myTable && t.table === myTable.table) return;
+
+        if (t.isBye) {
+          const p1 = getPlayerById(t.p1);
+          if (p1.pts + 6 > targetPts) canReachAboveInLastR++;
+          else if (p1.pts + 6 === targetPts) canTieInLastR++;
+          return;
+        }
+
+        const p1 = getPlayerById(t.p1);
+        const p2 = getPlayerById(t.p2);
+
+        // Sur cette table, on teste les 3 issues de la ronde actuelle (P1 gagne, Draw, P2 gagne)
+        // et on regarde combien de joueurs peuvent finir > targetPts ou == targetPts après la dernière ronde (+3 max chacun)
+        const scenarios = [
+          evalTwoRoundPair(p1.pts + 3, p2.pts, targetPts),
+          evalTwoRoundPair(p1.pts + 1, p2.pts + 1, targetPts),
+          evalTwoRoundPair(p1.pts, p2.pts + 3, targetPts)
+        ];
+        const worst = scenarios.sort((a, b) => (b.above - a.above) || (b.tied - a.tied))[0];
+        canReachAboveInLastR += worst.above;
+        canTieInLastR += worst.tied;
+      });
+
+      // Borne de réalisme : à la dernière ronde, il n'y a que totalOtherMatchesNextRound matchs (hors le tien)
+      // Mais les joueurs déjà à > targetPts n'ont pas besoin de gagner.
+      // Pour rester 100% sûr (sans faux positif), on garde le pire cas mathématique.
+      const worstRankStrict = canReachAboveInLastR + 1;
+      const worstRankWithTies = canReachAboveInLastR + canTieInLastR + 1;
+
+      let status = "no";
+      let title = "NON — Trop risqué de Draw dès maintenant";
+      let desc = `En faisant Double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser sur les 2 dernières rondes. Il vaut mieux jouer pour sécuriser ta Draw à la dernière ronde.`;
+
+      if (worstRankWithTies <= state.topCut) {
+        status = "lock";
+        title = "OUI — Double Draw 100 % sûre";
+        desc = `Avec ${me.pts} pts dès l'avant-dernière ronde, deux Draws (${targetPts} pts) te garantissent au pire la #${worstRankWithTies}e place sur ${state.topCut}.`;
+      } else if (worstRankStrict <= state.topCut) {
+        status = "risk";
+        title = "ATTENTION — Double Draw risquée (tiebreakers)";
+        desc = `Avec Double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser et ${canTieInLastR} t'égaler. Si tu Draw maintenant, tu risques de devoir gagner la dernière ronde (${me.pts + 4} pts).`;
+      }
+
+      return {
+        mode: "PENULTIMATE",
+        roundsLeft: 2,
+        targetPts,
+        myTable,
+        opp,
+        worstRankWithTies,
+        status,
+        title,
+        desc,
+        criticalTables: [],
+        hasSimulations: false
+      };
+    }
+
+    function evalTwoRoundPair(pts1AfterR, pts2AfterR, targetPts) {
+      let above = 0, tied = 0;
+      if (pts1AfterR + 3 > targetPts) above++; else if (pts1AfterR + 3 === targetPts) tied++;
+      if (pts2AfterR + 3 > targetPts) above++; else if (pts2AfterR + 3 === targetPts) tied++;
+      return { above, tied };
+    }
+
     function evalOutcome(pts1, pts2, targetPts) {
       let above = 0, tied = 0;
       if (pts1 > targetPts) above++; else if (pts1 === targetPts) tied++;
@@ -762,13 +845,16 @@
       return { above, tied };
     }
 
+    // =========================================================================
+    // RENDU INTERFACE
+    // =========================================================================
     function renderAll() {
       const t = state.tournament;
       if (!t) return;
 
       el.tName.textContent = t.name;
       el.tMeta.textContent = `${t.playerCount} joueurs · Top ${state.topCut}`;
-      el.tRoundBadge.textContent = `Ronde ${t.currentRound}`;
+      el.tRoundBadge.textContent = `Ronde ${t.currentRound} / ${t.totalRounds}`;
 
       renderStandings();
       renderAllTables();
@@ -786,9 +872,18 @@
     }
 
     function renderVerdict(me, a) {
+      const eyebrow = a.mode === "PENULTIMATE"
+        ? "Avant-dernière ronde — Verdict Double Draw"
+        : (a.mode === "EARLY" ? `Ronde ${state.tournament.currentRound} / ${state.tournament.totalRounds}` : "Dernière ronde — Verdict si tu fais Draw");
+
+      const scoreLabel = a.mode === "PENULTIMATE" ? "Si Double Draw" : "Après Draw";
+      const scoreSub = a.mode === "PENULTIMATE"
+        ? `Pire rang : #${a.worstRankWithTies} (Draw+Win : ${me.pts + 4} pts)`
+        : (a.mode === "EARLY" ? `${a.roundsLeft} rondes restantes` : `Pire rang : #${a.worstRankWithTies}`);
+
       el.verdictContainer.innerHTML = `
         <div class="verdict-card ${a.status}">
-          <div class="verdict-eyebrow">Verdict si tu fais Draw</div>
+          <div class="verdict-eyebrow">${eyebrow}</div>
           <div class="verdict-title">${a.title}</div>
           <div class="verdict-desc">${a.desc}</div>
           <div class="summary-strip">
@@ -798,9 +893,9 @@
               <div class="stat-sub">${escapeHtml(me.record)} · OMW ${me.omw}%</div>
             </div>
             <div class="stat-item">
-              <div class="stat-label">Après Draw</div>
+              <div class="stat-label">${scoreLabel}</div>
               <div class="stat-val">${a.targetPts} pts</div>
-              <div class="stat-sub">Pire rang : #${a.worstRankWithTies}</div>
+              <div class="stat-sub">${scoreSub}</div>
             </div>
             <div class="stat-item">
               <div class="stat-label">Ta table</div>
@@ -813,8 +908,7 @@
     }
 
     function renderCriticalTables(a) {
-      // On n'affiche le simulateur que si la décision dépend des tables (ou si l'utilisateur a déjà lancé une simulation)
-      const showSim = a.criticalTables.length > 0 && (a.status === "risk" || a.hasSimulations);
+      const showSim = a.mode === "LAST" && a.criticalTables.length > 0 && (a.status === "risk" || a.hasSimulations);
       if (!showSim) {
         el.simulatorCard.classList.add("hidden");
         return;
@@ -930,9 +1024,7 @@
       el.errorBox.textContent = msg;
       el.errorBox.classList.remove("hidden");
     }
-    function hideError() {
-      el.errorBox.classList.add("hidden");
-    }
+    function hideError() { el.errorBox.classList.add("hidden"); }
     function escapeHtml(str) {
       return String(str || "").replace(/[&<>"']/g, s => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
