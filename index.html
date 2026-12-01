@@ -374,6 +374,104 @@
     .sim-btn:hover { color: var(--text-main); }
     .sim-btn.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
 
+    /* Bloc Raisonnement & Toggle */
+    .reasoning-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .switch.on {
+      background: var(--indigo);
+      border-color: var(--indigo);
+    }
+    .switch.on::after {
+      transform: translateX(16px);
+      background: #fff;
+    }
+
+    .reasoning-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .r-step {
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .r-step-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #a5b4fc;
+      margin-bottom: 5px;
+    }
+    .r-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      color: var(--text-main);
+    }
+    .r-list li {
+      position: relative;
+      padding-left: 14px;
+    }
+    .r-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--text-muted);
+    }
+    .r-muted { color: var(--text-muted); font-size: 12px; }
+    .r-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-soft);
+      margin-right: 4px;
+    }
+
     .standings-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
@@ -481,6 +579,18 @@
         </div>
         <div id="criticalTablesList"></div>
       </div>
+
+      <!-- Bloc Raisonnement avec toggle On/Off -->
+      <div class="card hidden" id="reasoningCard" style="margin-top: 14px;">
+        <div class="reasoning-head" id="reasoningToggle">
+          <div class="section-title">Détail du calcul & raisonnement</div>
+          <div class="toggle-wrap">
+            <span id="reasoningToggleLabel">Masqué</span>
+            <div class="switch" id="reasoningSwitch" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="reasoning-body hidden" id="reasoningBody"></div>
+      </div>
     </section>
 
     <section id="tab-tables" class="tab-panel hidden">
@@ -525,7 +635,8 @@
       tournament: null,
       selectedPlayerName: "",
       topCut: 8,
-      simulations: {}
+      simulations: {},
+      showReasoning: false
     };
 
     const el = {
@@ -539,6 +650,11 @@
       verdictContainer: document.getElementById("verdictContainer"),
       simulatorCard: document.getElementById("simulatorCard"),
       criticalTablesList: document.getElementById("criticalTablesList"),
+      reasoningCard: document.getElementById("reasoningCard"),
+      reasoningToggle: document.getElementById("reasoningToggle"),
+      reasoningToggleLabel: document.getElementById("reasoningToggleLabel"),
+      reasoningSwitch: document.getElementById("reasoningSwitch"),
+      reasoningBody: document.getElementById("reasoningBody"),
       allTablesList: document.getElementById("allTablesList"),
       standingsBody: document.getElementById("standingsBody")
     };
@@ -551,6 +667,17 @@
         document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
       });
     });
+
+    el.reasoningToggle.addEventListener("click", () => {
+      state.showReasoning = !state.showReasoning;
+      updateReasoningToggleUI();
+    });
+
+    function updateReasoningToggleUI() {
+      el.reasoningSwitch.classList.toggle("on", state.showReasoning);
+      el.reasoningToggleLabel.textContent = state.showReasoning ? "Affiché" : "Masqué";
+      el.reasoningBody.classList.toggle("hidden", !state.showReasoning);
+    }
 
     el.btnReload.addEventListener("click", loadData);
     el.playerSelect.addEventListener("change", () => {
@@ -705,9 +832,7 @@
         t.tables.forEach(tb => {
           if (tb.isBye) {
             const p1 = getPlayerById(tb.p1);
-            if (isScoreGuaranteedLastRound(p1.id, p1.pts + 3, -1)) {
-              lockedIds.add(p1.id);
-            }
+            if (isScoreGuaranteedLastRound(p1.id, p1.pts + 3, -1)) lockedIds.add(p1.id);
             return;
           }
 
@@ -776,11 +901,16 @@
           opp,
           guaranteedCount,
           remainingSpots,
+          strictlyAboveWorst: 0,
+          atLeastWorst: 0,
+          worstRankStrict: "—",
           worstRankWithTies: "—",
           status: "no",
           title: `NON — Trop tôt pour Draw (${roundsLeft} rondes restantes)`,
           desc: `Il reste encore ${roundsLeft} rondes suisses à jouer (Ronde ${t.currentRound}/${t.totalRounds}). Il est impossible de sécuriser un Top ${state.topCut} avec une Draw dès maintenant : il faut jouer.`,
           criticalTables: [],
+          tableDetails: [],
+          safeTablesCount: 0,
           hasSimulations: false
         };
       }
@@ -807,17 +937,22 @@
       }
 
       const criticalTables = [];
+      const tableDetails = [];
+      let safeTablesCount = 0;
 
       state.tournament.tables.forEach(t => {
         if (myTable && t.table === myTable.table) return;
 
         if (t.isBye) {
           const p1 = getPlayerById(t.p1);
-          if (p1.pts + 3 > targetPts) {
-            strictlyAboveWorst += 1;
-            atLeastWorst += 1;
-          } else if (p1.pts + 3 === targetPts) {
-            atLeastWorst += 1;
+          const above = p1.pts + 3 > targetPts ? 1 : 0;
+          const tied = p1.pts + 3 === targetPts ? 1 : 0;
+          strictlyAboveWorst += above;
+          atLeastWorst += above + tied;
+          if (above > 0 || tied > 0) {
+            tableDetails.push({ table: t, p1, p2: null, isBye: true, sim: "BYE", above, atLeast: above + tied });
+          } else {
+            safeTablesCount++;
           }
           return;
         }
@@ -848,12 +983,23 @@
         const isCritical = maxAtLeast > 0 && (maxAbove !== minAbove || maxAtLeast !== minAtLeast || outcomes.DRAW.tied > 0 || outcomes.P1.tied > 0 || outcomes.P2.tied > 0);
         if (isCritical) criticalTables.push({ table: t, p1, p2, sim, outcomes });
 
+        let usedAbove = 0;
+        let usedAtLeast = 0;
         if (sim !== "UNDECIDED") {
-          strictlyAboveWorst += outcomes[sim].above;
-          atLeastWorst += outcomes[sim].above + outcomes[sim].tied;
+          usedAbove = outcomes[sim].above;
+          usedAtLeast = outcomes[sim].above + outcomes[sim].tied;
         } else {
-          strictlyAboveWorst += maxAbove;
-          atLeastWorst += maxAtLeast;
+          usedAbove = maxAbove;
+          usedAtLeast = maxAtLeast;
+        }
+
+        strictlyAboveWorst += usedAbove;
+        atLeastWorst += usedAtLeast;
+
+        if (maxAtLeast > 0) {
+          tableDetails.push({ table: t, p1, p2, isBye: false, sim, outcomes, usedAbove, usedAtLeast });
+        } else {
+          safeTablesCount++;
         }
       });
 
@@ -883,11 +1029,16 @@
         opp,
         guaranteedCount,
         remainingSpots,
+        strictlyAboveWorst,
+        atLeastWorst,
+        worstRankStrict,
         worstRankWithTies,
         status,
         title,
         desc,
         criticalTables,
+        tableDetails,
+        safeTablesCount,
         hasSimulations
       };
     }
@@ -958,11 +1109,16 @@
         opp,
         guaranteedCount,
         remainingSpots,
+        strictlyAboveWorst: canReachAboveInLastR,
+        atLeastWorst: canReachAtLeastInLastR,
+        worstRankStrict,
         worstRankWithTies,
         status,
         title,
         desc,
         criticalTables: [],
+        tableDetails: [],
+        safeTablesCount: 0,
         hasSimulations: false
       };
     }
@@ -1002,12 +1158,14 @@
       if (!me) {
         el.verdictContainer.innerHTML = `<div class="empty-state card"><strong>${escapeHtml(state.selectedPlayerName)}</strong> n'est pas dans ce tournoi.</div>`;
         el.simulatorCard.classList.add("hidden");
+        el.reasoningCard.classList.add("hidden");
         return;
       }
 
       const analysis = computeDrawAnalysis(me);
       renderVerdict(me, analysis);
       renderCriticalTables(analysis);
+      renderReasoning(me, analysis);
     }
 
     function renderVerdict(me, a) {
@@ -1104,6 +1262,136 @@
       }).join("");
 
       bindSimButtons(el.criticalTablesList);
+    }
+
+    function renderReasoning(me, a) {
+      el.reasoningCard.classList.remove("hidden");
+      updateReasoningToggleUI();
+
+      // Cas EARLY (3+ rondes restantes)
+      if (a.mode === "EARLY") {
+        el.reasoningBody.innerHTML = `
+          <div class="r-step">
+            <div class="r-step-title">Pourquoi c'est trop tôt</div>
+            <ul class="r-list">
+              <li>Il reste <strong>${a.roundsLeft} rondes</strong> à jouer, soit jusqu'à <strong>${a.roundsLeft * 3} points</strong> encore distribuables par joueur.</li>
+              <li>Faire Draw maintenant (+1 pt) laisse trop de joueurs te rattraper sur les rondes suivantes. Joue ta ronde normalement.</li>
+            </ul>
+          </div>
+        `;
+        return;
+      }
+
+      // Cas PENULTIMATE (avant-dernière ronde)
+      if (a.mode === "PENULTIMATE") {
+        const oppTxt = a.opp
+          ? `Ton adversaire <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) finirait à ${a.opp.pts + 1} pts après cette ronde, et pourrait atteindre <strong>${a.opp.pts + 4} pts</strong> à la dernière ronde.`
+          : `Tu as un Bye (+3 pts).`;
+
+        el.reasoningBody.innerHTML = `
+          <div class="r-step">
+            <div class="r-step-title">1. Scénario évalué (double Draw)</div>
+            <ul class="r-list">
+              <li>Tu as actuellement <strong>${me.pts} pts</strong>. Si tu fais Draw maintenant puis Draw à la dernière ronde, tu finis à <strong>${a.targetPts} pts</strong>.</li>
+              <li>${oppTxt}</li>
+            </ul>
+          </div>
+          <div class="r-step">
+            <div class="r-step-title">2. Pire cas sur les 2 rondes restantes</div>
+            <ul class="r-list">
+              <li>Jusqu'à <strong>${a.strictlyAboveWorst} joueur(s)</strong> peuvent finir strictement au-dessus de ${a.targetPts} pts → rang <strong>#${a.worstRankStrict}</strong> (si tu gagnes tes tiebreakers).</li>
+              <li>En incluant les égalités à ${a.targetPts} pts, jusqu'à <strong>${a.atLeastWorst} joueur(s)</strong> peuvent te dépasser ou t'égaler → pire rang <strong>#${a.worstRankWithTies}</strong>.</li>
+            </ul>
+          </div>
+          <div class="r-step">
+            <div class="r-step-title">3. Conclusion pratique</div>
+            <ul class="r-list">
+              <li>${a.worstRankWithTies <= state.topCut
+                ? `Même dans le pire scénario combiné, tu finis au pire <strong>#${a.worstRankWithTies}</strong> (pour un top ${state.topCut}) : la double Draw est 100 % sûre.`
+                : `Ton pire rang (<strong>#${a.worstRankWithTies}</strong>) sort du top ${state.topCut}. Si tu Draw maintenant, tu risques de devoir gagner la dernière ronde (${me.pts + 4} pts).`}</li>
+            </ul>
+          </div>
+        `;
+        return;
+      }
+
+      // Cas LAST (dernière ronde — adapté aux simulations)
+      let oppLine = `Tu as un Bye sur cette ronde.`;
+      if (a.opp) {
+        const oppFinal = a.opp.pts + 1;
+        const oppImpact = oppFinal > a.targetPts
+          ? `il finit <strong>devant toi</strong> (${oppFinal} pts).`
+          : (oppFinal === a.targetPts
+            ? `il finit <strong>à égalité</strong> avec toi (${oppFinal} pts).`
+            : `il reste <strong>derrière toi</strong> (${oppFinal} pts).`);
+        oppLine = `Ton adversaire <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) → avec Draw, ${oppImpact}`;
+      }
+
+      const tableItemsHtml = a.tableDetails.map(d => {
+        if (d.isBye) {
+          const txt = d.above > 0 ? "1 joueur passe devant (Bye)" : "1 joueur finit à égalité (Bye)";
+          return `<li><span class="r-pill">Table ${d.table.table}</span> ${escapeHtml(d.p1.name)} — ${txt}.</li>`;
+        }
+        if (d.sim !== "UNDECIDED") {
+          const label = d.sim === "P1" ? `Win A (${escapeHtml(d.p1.name)})`
+            : (d.sim === "P2" ? `Win B (${escapeHtml(d.p2.name)})` : "Draw");
+          const out = d.outcomes[d.sim];
+          const resTxt = out.above > 0 && out.tied > 0
+            ? `${out.above} devant et ${out.tied} à égalité`
+            : (out.above > 0 ? `${out.above} devant toi`
+              : (out.tied > 0 ? `${out.tied} à égalité avec toi` : `aucun danger`));
+          return `<li><span class="r-pill">Table ${d.table.table}</span> <strong>Simulé : ${label}</strong> → ${resTxt}.</li>`;
+        } else {
+          const drawOut = d.outcomes.DRAW;
+          const playAbove = Math.max(d.outcomes.P1.above, d.outcomes.P2.above);
+          const playTied = Math.max(d.outcomes.P1.tied, d.outcomes.P2.tied);
+          const drawDesc = drawOut.above > 0 ? `${drawOut.above} devant`
+            : (drawOut.tied > 0 ? `${drawOut.tied} à égalité` : "0 danger");
+          const playDesc = playAbove > 0 ? `${playAbove} devant`
+            : (playTied > 0 ? `${playTied} à égalité` : "0 danger");
+          return `<li><span class="r-pill">Table ${d.table.table}</span> <strong>Indécis</strong> (${escapeHtml(d.p1.name)} vs ${escapeHtml(d.p2.name)}) → si Draw : ${drawDesc} · si jouent : ${playDesc}.</li>`;
+        }
+      }).join("");
+
+      const safeNote = a.safeTablesCount > 0
+        ? `<li class="r-muted">${a.safeTablesCount} autre(s) table(s) n'ont pas assez de points pour atteindre ${a.targetPts} pts (aucun impact).</li>`
+        : "";
+
+      let conclusionTxt = "";
+      if (a.status === "lock") {
+        conclusionTxt = a.hasSimulations
+          ? `Avec tes simulations actuelles, au pire <strong>${a.atLeastWorst} joueur(s)</strong> peuvent être devant ou à égalité → tu finis au pire <strong>#${a.worstRankWithTies}</strong> : tu passes en top ${state.topCut}.`
+          : `Même dans le pire scénario combiné de toutes les tables, tu finis au pire <strong>#${a.worstRankWithTies}</strong> : ta Draw est 100 % sûre.`;
+      } else if (a.status === "risk") {
+        conclusionTxt = `Tu es dans le top ${state.topCut} si tu gagnes tes tiebreakers (<strong>#${a.worstRankStrict}</strong>), mais tu peux tomber <strong>#${a.worstRankWithTies}</strong> si des tables créent des égalités à ${a.targetPts} pts et que tu passes derrière à l'OMW% (ton OMW% actuel : <strong>${me.omw}%</strong>).`;
+      } else {
+        conclusionTxt = `Jusqu'à <strong>${a.strictlyAboveWorst} joueur(s)</strong> peuvent finir strictement devant ${a.targetPts} pts (rang <strong>#${a.worstRankStrict}</strong> > top ${state.topCut}). Faire Draw ne suffit pas : il faut jouer pour gagner.`;
+      }
+
+      el.reasoningBody.innerHTML = `
+        <div class="r-step">
+          <div class="r-step-title">1. Ton score cible</div>
+          <ul class="r-list">
+            <li>Tu as <strong>${me.pts} pts</strong> (#${me.rank}). Si tu fais Draw, tu termines à <strong>${a.targetPts} pts</strong>.</li>
+            <li>${oppLine}</li>
+          </ul>
+        </div>
+        <div class="r-step">
+          <div class="r-step-title">2. Ce qui se passe aux autres tables ${a.hasSimulations ? "(avec tes simulations)" : "(sans simulation)"}</div>
+          <ul class="r-list">
+            ${tableItemsHtml || "<li>Aucune autre table ne peut t'atteindre.</li>"}
+            ${safeNote}
+          </ul>
+        </div>
+        <div class="r-step">
+          <div class="r-step-title">3. Bilan des rangs & décision</div>
+          <ul class="r-list">
+            <li><strong>Pire rang hors égalités :</strong> #${a.worstRankStrict} (${a.strictlyAboveWorst} joueur(s) strictement devant).</li>
+            <li><strong>Pire rang égalités incluses :</strong> #${a.worstRankWithTies} (${a.atLeastWorst} joueur(s) devant ou à égalité).</li>
+            <li>${conclusionTxt}</li>
+          </ul>
+        </div>
+      `;
     }
 
     function renderAllTables() {
