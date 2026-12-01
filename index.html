@@ -659,6 +659,11 @@
       standingsBody: document.getElementById("standingsBody")
     };
 
+    // Helper singulier (0 ou 1) / pluriel (2+)
+    function plural(n, singular, pluralWord) {
+      return n > 1 ? pluralWord : singular;
+    }
+
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -1009,7 +1014,7 @@
 
       let status = "no";
       let title = "NON — Il faut jouer";
-      let desc = `Trop de joueurs te dépassent : jusqu'à ${strictlyAboveWorst} joueurs peuvent finir au-dessus de ${targetPts} pts (pour un Top ${state.topCut}).`;
+      let desc = `Trop de joueurs te dépassent : jusqu'à ${strictlyAboveWorst} ${plural(strictlyAboveWorst, "joueur peut", "joueurs peuvent")} finir au-dessus de ${targetPts} pts (pour un Top ${state.topCut}).`;
 
       if (worstRankWithTies <= state.topCut) {
         status = "lock";
@@ -1089,7 +1094,7 @@
 
       let status = "no";
       let title = "NON — Trop risqué de Draw dès maintenant";
-      let desc = `En faisant double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser sur les 2 dernières rondes. Il vaut mieux jouer pour sécuriser ta Draw à la dernière ronde.`;
+      let desc = `En faisant double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} ${plural(canReachAboveInLastR, "joueur peut", "joueurs peuvent")} te dépasser sur les 2 dernières rondes. Il vaut mieux jouer pour sécuriser ta Draw à la dernière ronde.`;
 
       if (worstRankWithTies <= state.topCut) {
         status = "lock";
@@ -1148,7 +1153,7 @@
       const roundsTxt = roundsLeft === 1 ? "il reste 1 ronde à jouer" : `il reste ${roundsLeft} rondes à jouer`;
 
       el.tName.textContent = t.name;
-      el.tMeta.textContent = `${t.playerCount} joueurs · Top ${state.topCut} · ${roundsTxt}`;
+      el.tMeta.textContent = `${t.playerCount} ${plural(t.playerCount, "joueur", "joueurs")} · Top ${state.topCut} · ${roundsTxt}`;
       el.tRoundBadge.textContent = `Ronde ${t.currentRound} / ${t.totalRounds}`;
 
       renderStandings();
@@ -1182,9 +1187,7 @@
         yTxt = `${a.guaranteedCount} joueurs sont assurés de finir en top ${state.topCut}`;
       }
 
-      const zTxt = a.remainingSpots <= 1
-        ? `il reste ${a.remainingSpots} place`
-        : `il reste ${a.remainingSpots} places`;
+      const zTxt = `il reste ${a.remainingSpots} ${plural(a.remainingSpots, "place", "places")}`;
       const spotsLine = `${yTxt}, ${zTxt}`;
 
       const scoreLabel = a.mode === "PENULTIMATE" ? "Si double Draw" : "Après Draw";
@@ -1299,8 +1302,8 @@
           <div class="r-step">
             <div class="r-step-title">2. Pire cas sur les 2 rondes restantes</div>
             <ul class="r-list">
-              <li>Jusqu'à <strong>${a.strictlyAboveWorst} joueur(s)</strong> peuvent finir strictement au-dessus de ${a.targetPts} pts → rang <strong>#${a.worstRankStrict}</strong> (si tu gagnes tes tiebreakers).</li>
-              <li>En incluant les égalités à ${a.targetPts} pts, jusqu'à <strong>${a.atLeastWorst} joueur(s)</strong> peuvent te dépasser ou t'égaler → pire rang <strong>#${a.worstRankWithTies}</strong>.</li>
+              <li>Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement au-dessus de ${a.targetPts} pts → rang <strong>#${a.worstRankStrict}</strong> (si tu gagnes tes tiebreakers).</li>
+              <li>En incluant les égalités à ${a.targetPts} pts, jusqu'à <strong>${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")}</strong> ${plural(a.atLeastWorst, "peut", "peuvent")} te dépasser ou t'égaler → pire rang <strong>#${a.worstRankWithTies}</strong>.</li>
             </ul>
           </div>
           <div class="r-step">
@@ -1354,18 +1357,18 @@
       }).join("");
 
       const safeNote = a.safeTablesCount > 0
-        ? `<li class="r-muted">${a.safeTablesCount} autre(s) table(s) n'ont pas assez de points pour atteindre ${a.targetPts} pts (aucun impact).</li>`
+        ? `<li class="r-muted">${a.safeTablesCount} ${plural(a.safeTablesCount, "autre table n'a", "autres tables n'ont")} pas assez de points pour atteindre ${a.targetPts} pts (aucun impact).</li>`
         : "";
 
       let conclusionTxt = "";
       if (a.status === "lock") {
         conclusionTxt = a.hasSimulations
-          ? `Avec tes simulations actuelles, au pire <strong>${a.atLeastWorst} joueur(s)</strong> peuvent être devant ou à égalité → tu finis au pire <strong>#${a.worstRankWithTies}</strong> : tu passes en top ${state.topCut}.`
+          ? `Avec tes simulations actuelles, au pire <strong>${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")}</strong> ${plural(a.atLeastWorst, "peut", "peuvent")} être devant ou à égalité → tu finis au pire <strong>#${a.worstRankWithTies}</strong> : tu passes en top ${state.topCut}.`
           : `Même dans le pire scénario combiné de toutes les tables, tu finis au pire <strong>#${a.worstRankWithTies}</strong> : ta Draw est 100 % sûre.`;
       } else if (a.status === "risk") {
         conclusionTxt = `Tu es dans le top ${state.topCut} si tu gagnes tes tiebreakers (<strong>#${a.worstRankStrict}</strong>), mais tu peux tomber <strong>#${a.worstRankWithTies}</strong> si des tables créent des égalités à ${a.targetPts} pts et que tu passes derrière à l'OMW% (ton OMW% actuel : <strong>${me.omw}%</strong>).`;
       } else {
-        conclusionTxt = `Jusqu'à <strong>${a.strictlyAboveWorst} joueur(s)</strong> peuvent finir strictement devant ${a.targetPts} pts (rang <strong>#${a.worstRankStrict}</strong> > top ${state.topCut}). Faire Draw ne suffit pas : il faut jouer pour gagner.`;
+        conclusionTxt = `Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement devant ${a.targetPts} pts (rang <strong>#${a.worstRankStrict}</strong> > top ${state.topCut}). Faire Draw ne suffit pas : il faut jouer pour gagner.`;
       }
 
       el.reasoningBody.innerHTML = `
@@ -1386,8 +1389,8 @@
         <div class="r-step">
           <div class="r-step-title">3. Bilan des rangs & décision</div>
           <ul class="r-list">
-            <li><strong>Pire rang hors égalités :</strong> #${a.worstRankStrict} (${a.strictlyAboveWorst} joueur(s) strictement devant).</li>
-            <li><strong>Pire rang égalités incluses :</strong> #${a.worstRankWithTies} (${a.atLeastWorst} joueur(s) devant ou à égalité).</li>
+            <li><strong>Pire rang hors égalités :</strong> #${a.worstRankStrict} (${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")} strictement devant).</li>
+            <li><strong>Pire rang égalités incluses :</strong> #${a.worstRankWithTies} (${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")} devant ou à égalité).</li>
             <li>${conclusionTxt}</li>
           </ul>
         </div>
