@@ -644,7 +644,6 @@
       const maxGainOther = roundsLeft === 1 ? 3 : 6;
 
       t.players.forEach(p => {
-        // Pire score possible pour p : il perd toutes les rondes restantes (reste à p.pts)
         const pMinScore = p.pts;
         let maxOthersAtLeast = 0;
 
@@ -683,7 +682,6 @@
             }
           });
         } else {
-          // Avant-dernière ronde : borne prudente
           t.players.forEach(other => {
             if (other.id !== p.id && other.pts + maxGainOther >= pMinScore) {
               maxOthersAtLeast++;
@@ -864,16 +862,16 @@
 
       let status = "no";
       let title = "NON — Trop risqué de Draw dès maintenant";
-      let desc = `En faisant Double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser sur les 2 dernières rondes. Il vaut mieux jouer pour sécuriser ta Draw à la dernière ronde.`;
+      let desc = `En faisant double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser sur les 2 dernières rondes. Il vaut mieux jouer pour sécuriser ta Draw à la dernière ronde.`;
 
       if (worstRankWithTies <= state.topCut) {
         status = "lock";
-        title = "OUI — Double Draw 100 % sûre";
+        title = "OUI — double Draw 100 % sûre";
         desc = `Avec ${me.pts} pts dès l'avant-dernière ronde, deux Draws (${targetPts} pts) te garantissent au pire la #${worstRankWithTies}e place sur ${state.topCut}.`;
       } else if (worstRankStrict <= state.topCut) {
         status = "risk";
-        title = "ATTENTION — Double Draw risquée (tiebreakers)";
-        desc = `Avec Double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser et ${canTieInLastR} t'égaler. Si tu Draw maintenant, tu risques de devoir gagner la dernière ronde (${me.pts + 4} pts).`;
+        title = "ATTENTION — double Draw risquée (tiebreakers)";
+        desc = `Avec double Draw (${targetPts} pts), jusqu'à ${canReachAboveInLastR} joueurs peuvent te dépasser et ${canTieInLastR} t'égaler. Si tu Draw maintenant, tu risques de devoir gagner la dernière ronde (${me.pts + 4} pts).`;
       }
 
       return {
@@ -914,8 +912,11 @@
       const t = state.tournament;
       if (!t) return;
 
+      const roundsLeft = Math.max(1, (t.totalRounds || t.currentRound) - t.currentRound + 1);
+      const roundsTxt = roundsLeft === 1 ? "il reste 1 ronde à jouer" : `il reste ${roundsLeft} rondes à jouer`;
+
       el.tName.textContent = t.name;
-      el.tMeta.textContent = `${t.playerCount} joueurs · Top ${state.topCut}`;
+      el.tMeta.textContent = `${t.playerCount} joueurs · Top ${state.topCut} · ${roundsTxt}`;
       el.tRoundBadge.textContent = `Ronde ${t.currentRound} / ${t.totalRounds}`;
 
       renderStandings();
@@ -935,18 +936,24 @@
 
     function renderVerdict(me, a) {
       const eyebrow = a.mode === "PENULTIMATE"
-        ? `Si tu fais Double Draw tu finis à ${a.targetPts} points`
+        ? `Si tu fais double Draw tu finis à ${a.targetPts} points`
         : `Si tu fais Draw tu finis à ${a.targetPts} points`;
 
-      const yTxt = a.guaranteedCount <= 1
-        ? `${a.guaranteedCount} joueur est assuré de finir en Top ${state.topCut}`
-        : `${a.guaranteedCount} joueurs sont assurés de finir en Top ${state.topCut}`;
+      let yTxt = "";
+      if (a.guaranteedCount === 0) {
+        yTxt = `Aucun joueur n'est assuré de finir en Top ${state.topCut}`;
+      } else if (a.guaranteedCount === 1) {
+        yTxt = `1 joueur est assuré de finir en Top ${state.topCut}`;
+      } else {
+        yTxt = `${a.guaranteedCount} joueurs sont assurés de finir en Top ${state.topCut}`;
+      }
+
       const zTxt = a.remainingSpots <= 1
         ? `il reste ${a.remainingSpots} place`
         : `il reste ${a.remainingSpots} places`;
       const spotsLine = `${yTxt}, ${zTxt}`;
 
-      const scoreLabel = a.mode === "PENULTIMATE" ? "Si Double Draw" : "Après Draw";
+      const scoreLabel = a.mode === "PENULTIMATE" ? "Si double Draw" : "Après Draw";
       const scoreSub = a.mode === "PENULTIMATE"
         ? `Pire rang : #${a.worstRankWithTies} (Draw+Win : ${me.pts + 4} pts)`
         : (a.mode === "EARLY" ? `${a.roundsLeft} rondes restantes` : `Pire rang : #${a.worstRankWithTies}`);
