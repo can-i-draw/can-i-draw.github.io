@@ -223,7 +223,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      opacity: 0.8;
+      opacity: 0.85;
       margin-bottom: 4px;
     }
     .verdict-title {
@@ -236,9 +236,17 @@
     .verdict-card.risk .verdict-title { color: #fb923c; }
     .verdict-card.no   .verdict-title { color: #f87171; }
 
+    .verdict-spots {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
     .verdict-desc {
       font-size: 14px;
       color: var(--text-main);
+      opacity: 0.9;
       margin-bottom: 16px;
     }
 
@@ -626,6 +634,72 @@
     }
 
     // =========================================================================
+    // CALCUL DU NOMBRE DE JOUEURS ASSURÉS DE FINIR EN TOP CUT
+    // =========================================================================
+    function countGuaranteedInTopCut(roundsLeft) {
+      const t = state.tournament;
+      if (!t || roundsLeft >= 3) return 0;
+
+      let guaranteed = 0;
+      const maxGainOther = roundsLeft === 1 ? 3 : 6;
+
+      t.players.forEach(p => {
+        // Pire score possible pour p : il perd toutes les rondes restantes (reste à p.pts)
+        const pMinScore = p.pts;
+        let maxOthersAtLeast = 0;
+
+        if (roundsLeft === 1) {
+          t.tables.forEach(tb => {
+            if (tb.p1 === p.id || tb.p2 === p.id) {
+              const oppId = tb.p1 === p.id ? tb.p2 : tb.p1;
+              if (oppId) {
+                const opp = getPlayerById(oppId);
+                if (opp.pts + 3 >= pMinScore) maxOthersAtLeast++;
+              }
+              return;
+            }
+            if (tb.isBye) {
+              const b = getPlayerById(tb.p1);
+              if (b.pts + 3 >= pMinScore) maxOthersAtLeast++;
+              return;
+            }
+            const a = getPlayerById(tb.p1);
+            const b = getPlayerById(tb.p2);
+            const sim = state.simulations[tb.table] || "UNDECIDED";
+            if (sim === "P1") {
+              if (a.pts + 3 >= pMinScore) maxOthersAtLeast++;
+              if (b.pts >= pMinScore) maxOthersAtLeast++;
+            } else if (sim === "P2") {
+              if (a.pts >= pMinScore) maxOthersAtLeast++;
+              if (b.pts + 3 >= pMinScore) maxOthersAtLeast++;
+            } else if (sim === "DRAW") {
+              if (a.pts + 1 >= pMinScore) maxOthersAtLeast++;
+              if (b.pts + 1 >= pMinScore) maxOthersAtLeast++;
+            } else {
+              const c1 = (a.pts + 3 >= pMinScore ? 1 : 0) + (b.pts >= pMinScore ? 1 : 0);
+              const c2 = (a.pts + 1 >= pMinScore ? 1 : 0) + (b.pts + 1 >= pMinScore ? 1 : 0);
+              const c3 = (a.pts >= pMinScore ? 1 : 0) + (b.pts + 3 >= pMinScore ? 1 : 0);
+              maxOthersAtLeast += Math.max(c1, c2, c3);
+            }
+          });
+        } else {
+          // Avant-dernière ronde : borne prudente
+          t.players.forEach(other => {
+            if (other.id !== p.id && other.pts + maxGainOther >= pMinScore) {
+              maxOthersAtLeast++;
+            }
+          });
+        }
+
+        if (maxOthersAtLeast < state.topCut) {
+          guaranteed++;
+        }
+      });
+
+      return Math.min(guaranteed, state.topCut);
+    }
+
+    // =========================================================================
     // MOTEUR DE CALCUL MULTI-RONDES
     // =========================================================================
     function computeDrawAnalysis(me) {
@@ -633,8 +707,9 @@
       const roundsLeft = Math.max(1, (t.totalRounds || t.currentRound) - t.currentRound + 1);
       const myTable = t.tables.find(tb => tb.p1 === me.id || tb.p2 === me.id);
       const opp = myTable ? getPlayerById(myTable.p1 === me.id ? myTable.p2 : myTable.p1) : null;
+      const guaranteedCount = countGuaranteedInTopCut(roundsLeft);
+      const remainingSpots = Math.max(0, state.topCut - guaranteedCount);
 
-      // CAS 1 : Plus de 2 rondes restantes (trop tôt pour une Draw)
       if (roundsLeft >= 3) {
         return {
           mode: "EARLY",
@@ -642,6 +717,8 @@
           targetPts: me.pts + 1,
           myTable,
           opp,
+          guaranteedCount,
+          remainingSpots,
           worstRankWithTies: "—",
           status: "no",
           title: `NON — Trop tôt pour Draw (${roundsLeft} rondes restantes)`,
@@ -651,17 +728,14 @@
         };
       }
 
-      // CAS 2 : Avant-dernière ronde (2 rondes restantes -> calcul Double Draw)
       if (roundsLeft === 2) {
-        return computePenultimateRound(me, myTable, opp);
+        return computePenultimateRound(me, myTable, opp, guaranteedCount, remainingSpots);
       }
 
-      // CAS 3 : Dernière ronde (1 ronde restante -> calcul exact table par table)
-      return computeLastRound(me, myTable, opp);
+      return computeLastRound(me, myTable, opp, guaranteedCount, remainingSpots);
     }
 
-    // Calcul exact pour la DERNIÈRE ronde (1 ronde restante)
-    function computeLastRound(me, myTable, opp) {
+    function computeLastRound(me, myTable, opp, guaranteedCount, remainingSpots) {
       const targetPts = me.pts + 1;
       let strictlyAboveWorst = 0;
       let tiedWorst = 0;
@@ -740,6 +814,8 @@
         targetPts,
         myTable,
         opp,
+        guaranteedCount,
+        remainingSpots,
         worstRankWithTies,
         status,
         title,
@@ -749,28 +825,17 @@
       };
     }
 
-    // Calcul pour l'AVANT-DERNIÈRE ronde (2 rondes restantes : Double Draw = P + 2)
-    function computePenultimateRound(me, myTable, opp) {
-      const targetPts = me.pts + 2; // Score final si Double Draw (Draw maintenant + Draw dernière ronde)
-      const otherPlayers = state.tournament.players.filter(p => p.id !== me.id);
-      const totalOtherMatchesNextRound = Math.floor((state.tournament.players.length - 2) / 2);
+    function computePenultimateRound(me, myTable, opp, guaranteedCount, remainingSpots) {
+      const targetPts = me.pts + 2;
+      let canReachAboveInLastR = 0;
+      let canTieInLastR = 0;
 
-      // On simule le pire cas de la ronde actuelle + la dernière ronde :
-      // Combien d'autres joueurs peuvent finir strictement > targetPts, ou >= targetPts ?
-      let alreadyAboveAfterR = 0; // Joueurs qui peuvent déjà être > targetPts dès la fin de cette ronde
-      let canReachAboveInLastR = 0; // Joueurs qui peuvent finir > targetPts après les 2 rondes
-      let canTieInLastR = 0;        // Joueurs qui peuvent au mieux finir == targetPts après les 2 rondes
-
-      // Mon adversaire actuel (si on Draw ensemble maintenant -> opp.pts + 1, puis au mieux +3 à la dernière -> opp.pts + 4)
       if (opp) {
         const oppMax = opp.pts + 4;
         if (oppMax > targetPts) canReachAboveInLastR++;
         else if (oppMax === targetPts) canTieInLastR++;
       }
 
-      // Pour chaque autre table de cette ronde :
-      // Dans le pire cas sur 2 rondes, chaque table génère au max 2 joueurs pouvant dépasser targetPts
-      // (par exemple si les 2 font Draw + Win = +4 pts, ou Win + Draw = +4 pts)
       state.tournament.tables.forEach(t => {
         if (myTable && t.table === myTable.table) return;
 
@@ -784,8 +849,6 @@
         const p1 = getPlayerById(t.p1);
         const p2 = getPlayerById(t.p2);
 
-        // Sur cette table, on teste les 3 issues de la ronde actuelle (P1 gagne, Draw, P2 gagne)
-        // et on regarde combien de joueurs peuvent finir > targetPts ou == targetPts après la dernière ronde (+3 max chacun)
         const scenarios = [
           evalTwoRoundPair(p1.pts + 3, p2.pts, targetPts),
           evalTwoRoundPair(p1.pts + 1, p2.pts + 1, targetPts),
@@ -796,9 +859,6 @@
         canTieInLastR += worst.tied;
       });
 
-      // Borne de réalisme : à la dernière ronde, il n'y a que totalOtherMatchesNextRound matchs (hors le tien)
-      // Mais les joueurs déjà à > targetPts n'ont pas besoin de gagner.
-      // Pour rester 100% sûr (sans faux positif), on garde le pire cas mathématique.
       const worstRankStrict = canReachAboveInLastR + 1;
       const worstRankWithTies = canReachAboveInLastR + canTieInLastR + 1;
 
@@ -822,6 +882,8 @@
         targetPts,
         myTable,
         opp,
+        guaranteedCount,
+        remainingSpots,
         worstRankWithTies,
         status,
         title,
@@ -873,8 +935,16 @@
 
     function renderVerdict(me, a) {
       const eyebrow = a.mode === "PENULTIMATE"
-        ? "Avant-dernière ronde — Verdict Double Draw"
-        : (a.mode === "EARLY" ? `Ronde ${state.tournament.currentRound} / ${state.tournament.totalRounds}` : "Dernière ronde — Verdict si tu fais Draw");
+        ? `Si tu fais Double Draw tu finis à ${a.targetPts} points`
+        : `Si tu fais Draw tu finis à ${a.targetPts} points`;
+
+      const yTxt = a.guaranteedCount <= 1
+        ? `${a.guaranteedCount} joueur est assuré de finir en Top ${state.topCut}`
+        : `${a.guaranteedCount} joueurs sont assurés de finir en Top ${state.topCut}`;
+      const zTxt = a.remainingSpots <= 1
+        ? `il reste ${a.remainingSpots} place`
+        : `il reste ${a.remainingSpots} places`;
+      const spotsLine = `${yTxt}, ${zTxt}`;
 
       const scoreLabel = a.mode === "PENULTIMATE" ? "Si Double Draw" : "Après Draw";
       const scoreSub = a.mode === "PENULTIMATE"
@@ -885,6 +955,7 @@
         <div class="verdict-card ${a.status}">
           <div class="verdict-eyebrow">${eyebrow}</div>
           <div class="verdict-title">${a.title}</div>
+          <div class="verdict-spots">${spotsLine}</div>
           <div class="verdict-desc">${a.desc}</div>
           <div class="summary-strip">
             <div class="stat-item">
