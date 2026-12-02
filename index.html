@@ -1295,6 +1295,25 @@
       `;
     }
 
+    function formatDrawImpactText(drawOut) {
+      if (drawOut.above === 2) return "les 2 passeront devant toi";
+      if (drawOut.above === 1 && drawOut.tied === 1) return "l'un passera devant toi, l'autre à égalité";
+      if (drawOut.above === 1) return "l'un des 2 passera devant toi";
+      if (drawOut.tied === 2) return "les 2 seront à égalité avec toi";
+      if (drawOut.tied === 1) return "l'un des 2 sera à égalité avec toi";
+      return "aucun danger";
+    }
+
+    function formatPlayImpactText(outcomes) {
+      const playAbove = Math.max(outcomes.P1.above, outcomes.P2.above);
+      const playTied = Math.max(outcomes.P1.tied, outcomes.P2.tied);
+      if (playAbove === 2) return "les 2 passeront devant toi";
+      if (playAbove === 1) return "l'un des 2 passera devant toi";
+      if (playTied === 2) return "les 2 seront à égalité avec toi";
+      if (playTied === 1) return "l'un des 2 sera à égalité avec toi";
+      return "aucun ne te dépasse";
+    }
+
     function renderCriticalTables(a) {
       const showSim = a.mode === "LAST" && a.criticalTables.length > 0 && (a.status === "risk" || a.hasSimulations);
       if (!showSim) {
@@ -1305,11 +1324,8 @@
       el.simulatorCard.classList.remove("hidden");
       el.criticalTablesList.innerHTML = a.criticalTables.map(item => {
         const { table, p1, p2, sim, outcomes } = item;
-        const drawPart = outcomes.DRAW.above > 0
-          ? `${outcomes.DRAW.above} devant`
-          : (outcomes.DRAW.tied > 0 ? `${outcomes.DRAW.tied} à égalité` : "aucun danger");
-        const playMax = Math.max(outcomes.P1.above, outcomes.P2.above);
-        const playPart = playMax > 0 ? `${playMax} passe devant` : "aucun ne dépasse";
+        const drawPart = formatDrawImpactText(outcomes.DRAW);
+        const playPart = formatPlayImpactText(outcomes);
 
         return `
           <div class="table-row ${sim !== "UNDECIDED" ? "is-sim" : ""}">
