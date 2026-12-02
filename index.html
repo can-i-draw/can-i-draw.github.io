@@ -1278,7 +1278,7 @@
             <div class="stat-item">
               <div class="stat-label">Ta position</div>
               <div class="stat-val">#${me.rank} · ${me.pts} pts</div>
-              <div class="stat-sub">${escapeHtml(me.record)} · OMW ${me.omw}%</div>
+              <div class="stat-sub">${escapeHtml(me.record)} · RESISTANCE (OMW) ${me.omw}%</div>
             </div>
             <div class="stat-item">
               <div class="stat-label">${scoreLabel}</div>
@@ -1325,7 +1325,7 @@
                 <span class="player-badge">B</span>
                 <span>${escapeHtml(p2.name)} <span class="pts">(${p2.pts} pts)</span></span>
               </div>
-              <div class="match-impact">Si Draw : ${drawPart} · Si jouent : ${playPart}</div>
+              <div class="match-impact">S'ils Draw : ${drawPart} · S'ils jouent : ${playPart}</div>
             </div>
             <div class="sim-group">
               ${simButton(table.table, "UNDECIDED", "Indécis", sim)}
@@ -1359,7 +1359,7 @@
 
       if (a.mode === "PENULTIMATE") {
         const oppTxt = a.opp
-          ? `Ton adversaire <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) finirait à ${a.opp.pts + 1} pts après cette ronde, et pourrait atteindre <strong>${a.opp.pts + 4} pts</strong> à la dernière ronde.`
+          ? `Ton adversaire : <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) finirait à ${a.opp.pts + 1} pts après cette ronde, et pourrait atteindre <strong>${a.opp.pts + 4} pts</strong> à la dernière ronde.`
           : `Tu as un Bye (+3 pts).`;
 
         el.reasoningBody.innerHTML = `
@@ -1397,13 +1397,18 @@
           : (oppFinal === a.targetPts
             ? `il finit <strong>à égalité</strong> avec toi (${oppFinal} pts).`
             : `il reste <strong>derrière toi</strong> (${oppFinal} pts).`);
-        oppLine = `Ton adversaire <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) → avec Draw, ${oppImpact}`;
+        oppLine = `Ton adversaire : <strong>${escapeHtml(a.opp.name)}</strong> (${a.opp.pts} pts) → avec Draw, ${oppImpact}`;
       }
 
       const tableItemsHtml = a.tableDetails.map(d => {
+        const arrow = a.myTable
+          ? (d.table.table < a.myTable.table ? " ↑" : (d.table.table > a.myTable.table ? " ↓" : ""))
+          : "";
+        const tableBadge = `<span class="r-pill">Table ${d.table.table}${arrow}</span>`;
+
         if (d.isBye) {
           const txt = d.above > 0 ? "1 joueur passe devant (Bye)" : "1 joueur finit à égalité (Bye)";
-          return `<li><span class="r-pill">Table ${d.table.table}</span> ${escapeHtml(d.p1.name)} — ${txt}.</li>`;
+          return `<li>${tableBadge} ${escapeHtml(d.p1.name)} — ${txt}.</li>`;
         }
         if (d.sim !== "UNDECIDED") {
           const label = d.sim === "P1" ? `Win A (${escapeHtml(d.p1.name)})`
@@ -1413,7 +1418,7 @@
             ? `${out.above} devant et ${out.tied} à égalité`
             : (out.above > 0 ? `${out.above} devant toi`
               : (out.tied > 0 ? `${out.tied} à égalité avec toi` : `aucun danger`));
-          return `<li><span class="r-pill">Table ${d.table.table}</span> <strong>Simulé : ${label}</strong> → ${resTxt}.</li>`;
+          return `<li>${tableBadge} <strong>Simulé : ${label}</strong> → ${resTxt}.</li>`;
         } else {
           const drawOut = d.outcomes.DRAW;
           const playAbove = Math.max(d.outcomes.P1.above, d.outcomes.P2.above);
@@ -1422,7 +1427,7 @@
             : (drawOut.tied > 0 ? `${drawOut.tied} à égalité` : "0 danger");
           const playDesc = playAbove > 0 ? `${playAbove} devant`
             : (playTied > 0 ? `${playTied} à égalité` : "0 danger");
-          return `<li><span class="r-pill">Table ${d.table.table}</span> <strong>Indécis</strong> (${escapeHtml(d.p1.name)} vs ${escapeHtml(d.p2.name)}) → si Draw : ${drawDesc} · si jouent : ${playDesc}.</li>`;
+          return `<li>${tableBadge} <strong>Indécis</strong> (${escapeHtml(d.p1.name)} vs ${escapeHtml(d.p2.name)}) → s'ils Draw : ${drawDesc} · s'ils jouent : ${playDesc}.</li>`;
         }
       }).join("");
 
