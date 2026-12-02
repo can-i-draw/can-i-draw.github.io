@@ -1073,7 +1073,7 @@
       let mergeDescIntoSpots = false;
 
       if (contenders.meInContention) {
-        desc = `${contenders.count} ${plural(contenders.count, "joueur", "joueurs")} (dont toi) ${plural(contenders.count, "est encore en lice", "sont encore en lice")} pour le top ${state.topCut}.`;
+        desc = `${contenders.count} ${plural(contenders.count, "autre joueur", "autres joueurs")} dont toi ${plural(contenders.count, "est encore en lice", "sont encore en lice")} pour le top ${state.topCut}.`;
         mergeDescIntoSpots = true;
       } else {
         desc = `Tu es déjà éliminé mathématiquement du top ${state.topCut}, même en gagnant cette ronde.`;
