@@ -789,7 +789,7 @@
     }
 
     // =========================================================================
-    // JOUEURS ASSURÉS DU TOP & JOUEURS ENCORE EN LICE
+    // JOUEURS ASSURÉS DU TOP, ÉLIMINATION & JOUEURS ENCORE EN LICE
     // =========================================================================
     function isScoreGuaranteedLastRound(playerId, myFinalPts, oppFinalPts) {
       const t = state.tournament;
@@ -887,47 +887,62 @@
       return lockedIds;
     }
 
-    function getContendersInfo(lockedIds, meId) {
+    function evaluatePlayerElimination(player, roundsLeft) {
+      const t = state.tournament;
+      const maxScore = player.pts + roundsLeft * 3;
+      const alreadyAtLeastCount = t.players.filter(other => other.id !== player.id && other.pts >= maxScore).length;
+
+      let minOthersStrictlyAbove = 0;
+      t.tables.forEach(tb => {
+        if (tb.p1 === player.id || tb.p2 === player.id) {
+          const oppId = tb.p1 === player.id ? tb.p2 : tb.p1;
+          if (oppId) {
+            const opp = getPlayerById(oppId);
+            if (opp.pts > maxScore) minOthersStrictlyAbove++;
+          }
+          return;
+        }
+        if (tb.isBye) {
+          const b = getPlayerById(tb.p1);
+          if (b.pts + 3 > maxScore) minOthersStrictlyAbove++;
+          return;
+        }
+        const a = getPlayerById(tb.p1);
+        const b = getPlayerById(tb.p2);
+        const sim = state.simulations[tb.table] || "UNDECIDED";
+        if (sim === "P1") {
+          minOthersStrictlyAbove += (a.pts + 3 > maxScore ? 1 : 0) + (b.pts > maxScore ? 1 : 0);
+        } else if (sim === "P2") {
+          minOthersStrictlyAbove += (a.pts > maxScore ? 1 : 0) + (b.pts + 3 > maxScore ? 1 : 0);
+        } else if (sim === "DRAW") {
+          minOthersStrictlyAbove += (a.pts + 1 > maxScore ? 1 : 0) + (b.pts + 1 > maxScore ? 1 : 0);
+        } else {
+          const c1 = (a.pts + 3 > maxScore ? 1 : 0) + (b.pts > maxScore ? 1 : 0);
+          const c2 = (a.pts + 1 > maxScore ? 1 : 0) + (b.pts + 1 > maxScore ? 1 : 0);
+          const c3 = (a.pts > maxScore ? 1 : 0) + (b.pts + 3 > maxScore ? 1 : 0);
+          minOthersStrictlyAbove += Math.min(c1, c2, c3);
+        }
+      });
+
+      const eliminatedByAlreadyAhead = roundsLeft === 1 && alreadyAtLeastCount >= state.topCut;
+      const eliminatedByStrictAbove = minOthersStrictlyAbove >= state.topCut;
+
+      return {
+        eliminated: eliminatedByAlreadyAhead || eliminatedByStrictAbove,
+        maxScore,
+        alreadyAtLeastCount,
+        minOthersStrictlyAbove
+      };
+    }
+
+    function getContendersInfo(lockedIds, meId, roundsLeft) {
       const t = state.tournament;
       const contenderIds = new Set();
 
       t.players.forEach(p => {
         if (lockedIds.has(p.id)) return;
-        const maxScore = p.pts + 3;
-        let minOthersStrictlyAbove = 0;
-
-        t.tables.forEach(tb => {
-          if (tb.p1 === p.id || tb.p2 === p.id) {
-            const oppId = tb.p1 === p.id ? tb.p2 : tb.p1;
-            if (oppId) {
-              const opp = getPlayerById(oppId);
-              if (opp.pts > maxScore) minOthersStrictlyAbove++;
-            }
-            return;
-          }
-          if (tb.isBye) {
-            const b = getPlayerById(tb.p1);
-            if (b.pts + 3 > maxScore) minOthersStrictlyAbove++;
-            return;
-          }
-          const a = getPlayerById(tb.p1);
-          const b = getPlayerById(tb.p2);
-          const sim = state.simulations[tb.table] || "UNDECIDED";
-          if (sim === "P1") {
-            minOthersStrictlyAbove += (a.pts + 3 > maxScore ? 1 : 0) + (b.pts > maxScore ? 1 : 0);
-          } else if (sim === "P2") {
-            minOthersStrictlyAbove += (a.pts > maxScore ? 1 : 0) + (b.pts + 3 > maxScore ? 1 : 0);
-          } else if (sim === "DRAW") {
-            minOthersStrictlyAbove += (a.pts + 1 > maxScore ? 1 : 0) + (b.pts + 1 > maxScore ? 1 : 0);
-          } else {
-            const c1 = (a.pts + 3 > maxScore ? 1 : 0) + (b.pts > maxScore ? 1 : 0);
-            const c2 = (a.pts + 1 > maxScore ? 1 : 0) + (b.pts + 1 > maxScore ? 1 : 0);
-            const c3 = (a.pts > maxScore ? 1 : 0) + (b.pts + 3 > maxScore ? 1 : 0);
-            minOthersStrictlyAbove += Math.min(c1, c2, c3);
-          }
-        });
-
-        if (minOthersStrictlyAbove < state.topCut) {
+        const elim = evaluatePlayerElimination(p, roundsLeft);
+        if (!elim.eliminated) {
           contenderIds.add(p.id);
         }
       });
@@ -949,6 +964,46 @@
       const lockedIds = getLockedIdsInTopCut(roundsLeft);
       const guaranteedCount = Math.min(lockedIds.size, state.topCut);
       const remainingSpots = Math.max(0, state.topCut - guaranteedCount);
+      const elimInfo = evaluatePlayerElimination(me, roundsLeft);
+
+      if (elimInfo.eliminated) {
+        const contenders = getContendersInfo(lockedIds, me.id, roundsLeft);
+        let reasonDesc = "";
+        if (roundsLeft === 1 && elimInfo.alreadyAtLeastCount >= state.topCut) {
+          reasonDesc = `Même en gagnant cette ronde (${elimInfo.maxScore} pts max), il y a déjà ${elimInfo.alreadyAtLeastCount} joueurs à ${elimInfo.maxScore} pts ou plus devant toi : tu ne peux plus atteindre le top ${state.topCut}.`;
+        } else {
+          const roundsWord = roundsLeft === 1 ? "cette ronde" : `les ${roundsLeft} rondes restantes`;
+          reasonDesc = `Même en gagnant ${roundsWord} (${elimInfo.maxScore} pts max), au moins ${elimInfo.minOthersStrictlyAbove} joueurs finiront strictement devant toi : tu ne peux plus atteindre le top ${state.topCut}.`;
+        }
+
+        const contendersNote = contenders.count > 0
+          ? ` ${contenders.count} ${plural(contenders.count, "joueur est encore en lice", "joueurs sont encore en lice")} pour le top ${state.topCut}.`
+          : "";
+
+        return {
+          mode: "ELIMINATED",
+          roundsLeft,
+          targetPts: elimInfo.maxScore,
+          elimInfo,
+          myTable,
+          opp,
+          guaranteedCount,
+          remainingSpots,
+          contendersNote,
+          strictlyAboveWorst: 0,
+          atLeastWorst: 0,
+          worstRankStrict: "—",
+          worstRankWithTies: "—",
+          status: "no",
+          title: `ÉLIMINÉ — Top ${state.topCut} impossible`,
+          desc: reasonDesc,
+          mergeDescIntoSpots: false,
+          criticalTables: [],
+          tableDetails: [],
+          safeTablesCount: 0,
+          hasSimulations: false
+        };
+      }
 
       if (roundsLeft >= 3) {
         return {
@@ -1065,7 +1120,7 @@
       const worstRankStrict = strictlyAboveWorst + 1;
       const worstRankWithTies = atLeastWorst + 1;
       const hasSimulations = Object.keys(state.simulations).length > 0;
-      const contenders = getContendersInfo(lockedIds, me.id);
+      const contenders = getContendersInfo(lockedIds, me.id, 1);
 
       let status = "no";
       let title = "NON — Il faut jouer";
@@ -1241,9 +1296,14 @@
     }
 
     function renderVerdict(me, a) {
-      const eyebrow = a.mode === "PENULTIMATE"
-        ? `Si tu fais double Draw tu finis à ${a.targetPts} points`
-        : `Si tu fais Draw tu finis à ${a.targetPts} points`;
+      let eyebrow = "";
+      if (a.mode === "ELIMINATED") {
+        eyebrow = `Score max possible : ${a.targetPts} points`;
+      } else if (a.mode === "PENULTIMATE") {
+        eyebrow = `Si tu fais double Draw tu finis à ${a.targetPts} points`;
+      } else {
+        eyebrow = `Si tu fais Draw tu finis à ${a.targetPts} points`;
+      }
 
       let yTxt = "";
       if (a.guaranteedCount === 0) {
@@ -1255,18 +1315,29 @@
       }
 
       const zTxt = `il reste ${a.remainingSpots} ${plural(a.remainingSpots, "place", "places")}`;
-      const spotsLine = a.mergeDescIntoSpots
+      let spotsLine = a.mergeDescIntoSpots
         ? `${yTxt}, ${zTxt}. ${a.desc}`
         : `${yTxt}, ${zTxt}`;
+
+      if (a.mode === "ELIMINATED" && a.contendersNote) {
+        spotsLine += `.${a.contendersNote}`;
+      }
 
       const descHtml = a.mergeDescIntoSpots
         ? ""
         : `<div class="verdict-desc">${a.desc}</div>`;
 
-      const scoreLabel = a.mode === "PENULTIMATE" ? "Si double Draw" : "Après Draw";
-      const scoreSub = a.mode === "PENULTIMATE"
-        ? `Pire rang : #${a.worstRankWithTies} (Draw+Win : ${me.pts + 4} pts)`
-        : (a.mode === "EARLY" ? `${a.roundsLeft} rondes restantes` : `Pire rang : #${a.worstRankWithTies}`);
+      let scoreLabel = "Après Draw";
+      let scoreSub = `Pire rang : #${a.worstRankWithTies}`;
+      if (a.mode === "ELIMINATED") {
+        scoreLabel = "Score max";
+        scoreSub = a.roundsLeft === 1 ? "Reste 1 ronde" : `Reste ${a.roundsLeft} rondes`;
+      } else if (a.mode === "PENULTIMATE") {
+        scoreLabel = "Si double Draw";
+        scoreSub = `Pire rang : #${a.worstRankWithTies} (Draw+Win : ${me.pts + 4} pts)`;
+      } else if (a.mode === "EARLY") {
+        scoreSub = `${a.roundsLeft} rondes restantes`;
+      }
 
       el.verdictContainer.innerHTML = `
         <div class="verdict-card ${a.status}">
@@ -1359,6 +1430,35 @@
     function renderReasoning(me, a) {
       el.reasoningCard.classList.remove("hidden");
       updateReasoningToggleUI();
+
+      if (a.mode === "ELIMINATED") {
+        const roundsTxt = a.roundsLeft === 1 ? "1 ronde à jouer" : `${a.roundsLeft} rondes à jouer`;
+        const detailLine = (a.roundsLeft === 1 && a.elimInfo.alreadyAtLeastCount >= state.topCut)
+          ? `<strong>${a.elimInfo.alreadyAtLeastCount} joueurs</strong> ont déjà <strong>${a.targetPts} pts ou plus</strong> avant la dernière ronde, ce qui dépasse les ${state.topCut} places du top ${state.topCut}.`
+          : `Au moins <strong>${a.elimInfo.minOthersStrictlyAbove} joueurs</strong> finiront strictement au-dessus de <strong>${a.targetPts} pts</strong>, quel que soit le résultat des autres tables.`;
+
+        el.reasoningBody.innerHTML = `
+          <div class="r-step">
+            <div class="r-step-title">1. Ton score maximum possible</div>
+            <ul class="r-list">
+              <li>Tu as actuellement <strong>${me.pts} pts</strong> (#${me.rank}). Il reste <strong>${roundsTxt}</strong>, tu peux donc atteindre au maximum <strong>${a.targetPts} pts</strong> en gagnant.</li>
+            </ul>
+          </div>
+          <div class="r-step">
+            <div class="r-step-title">2. Pourquoi le top ${state.topCut} est hors de portée</div>
+            <ul class="r-list">
+              <li>${detailLine}</li>
+            </ul>
+          </div>
+          <div class="r-step">
+            <div class="r-step-title">3. Conclusion</div>
+            <ul class="r-list">
+              <li>Tu es mathématiquement éliminé du top ${state.topCut}, quel que soit le résultat de ta ronde.</li>
+            </ul>
+          </div>
+        `;
+        return;
+      }
 
       if (a.mode === "EARLY") {
         el.reasoningBody.innerHTML = `
