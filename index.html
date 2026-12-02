@@ -1082,12 +1082,12 @@
       if (worstRankWithTies <= state.topCut) {
         status = "lock";
         title = "OUI — Draw 100 % sûre";
-        desc = `Avec ${targetPts} pts, tu finis au pire #${worstRankWithTies} sur ${state.topCut}. Tu es assuré de passer quoi qu'il arrive aux autres tables.`;
+        desc = `Avec ${targetPts} pts, tu finis au pire #${worstRankWithTies} sur ${state.topCut}. Tu es assuré de passer quel que soit le résultat des autres tables.`;
         mergeDescIntoSpots = false;
       } else if (worstRankStrict <= state.topCut) {
         status = "risk";
         title = "ATTENTION — Dépend des tables / tiebreakers";
-        desc = `Tu peux finir jusqu'à #${worstRankWithTies} si des tables font Draw et que tu perds les tiebreakers (ton OMW% : ${me.omw}%). Simule les tables ci-dessous pour vérifier.`;
+        desc = `Tu peux finir jusqu'à #${worstRankWithTies} si des tables font Draw et que tu perds les tiebreakers (ta résistance (OMW%) actuelle : ${me.omw}%). Simule les tables ci-dessous pour vérifier.`;
         mergeDescIntoSpots = false;
       }
 
@@ -1389,8 +1389,8 @@
           <div class="r-step">
             <div class="r-step-title">2. Pire cas sur les 2 rondes restantes</div>
             <ul class="r-list">
-              <li>Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement au-dessus de ${a.targetPts} pts → rang <strong>#${a.worstRankStrict}</strong> (si tu gagnes tes tiebreakers).</li>
-              <li>En incluant les égalités à ${a.targetPts} pts, jusqu'à <strong>${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")}</strong> ${plural(a.atLeastWorst, "peut", "peuvent")} te dépasser ou t'égaler → pire rang <strong>#${a.worstRankWithTies}</strong>.</li>
+              <li>Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement au-dessus de ${a.targetPts} pts → rang <strong>#${a.worstRankStrict}</strong> (si tu gagnes à la résistance).</li>
+              <li>En incluant les égalités de points à ${a.targetPts} pts, jusqu'à <strong>${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")}</strong> ${plural(a.atLeastWorst, "peut", "peuvent")} te dépasser ou t'égaler → pire rang <strong>#${a.worstRankWithTies}</strong>.</li>
             </ul>
           </div>
           <div class="r-step">
@@ -1457,7 +1457,7 @@
           ? `Avec tes simulations actuelles, au pire <strong>${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")}</strong> ${plural(a.atLeastWorst, "peut", "peuvent")} être devant ou à égalité → tu finis au pire <strong>#${a.worstRankWithTies}</strong> : tu passes en top ${state.topCut}.`
           : `Même dans le pire scénario combiné de toutes les tables, tu finis au pire <strong>#${a.worstRankWithTies}</strong> : ta Draw est 100 % sûre.`;
       } else if (a.status === "risk") {
-        conclusionTxt = `Tu es dans le top ${state.topCut} si tu gagnes tes tiebreakers (<strong>#${a.worstRankStrict}</strong>), mais tu peux tomber <strong>#${a.worstRankWithTies}</strong> si des tables créent des égalités à ${a.targetPts} pts et que tu passes derrière à l'OMW% (ton OMW% actuel : <strong>${me.omw}%</strong>).`;
+        conclusionTxt = `Tu es dans le top ${state.topCut} si tu gagnes à la résistance (<strong>#${a.worstRankStrict}</strong>), mais tu peux tomber <strong>#${a.worstRankWithTies}</strong> si des tables créent des égalités à ${a.targetPts} pts et que tu passes derrière à la résistance (ta résistance (OMW%) actuelle : <strong>${me.omw}%</strong>).`;
       } else {
         conclusionTxt = `Jusqu'à <strong>${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")}</strong> ${plural(a.strictlyAboveWorst, "peut", "peuvent")} finir strictement devant toi si tu as ${a.targetPts} pts. Faire Draw ne suffit pas : il faut jouer pour gagner.`;
       }
@@ -1480,8 +1480,8 @@
         <div class="r-step">
           <div class="r-step-title">3. Bilan des rangs & décision</div>
           <ul class="r-list">
-            <li><strong>Pire rang hors égalités :</strong> #${a.worstRankStrict} (${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")} strictement devant).</li>
-            <li><strong>Pire rang égalités incluses :</strong> #${a.worstRankWithTies} (${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")} devant ou à égalité).</li>
+            <li><strong>Pire rang si tu gagnes à la résistance :</strong> #${a.worstRankStrict} (${a.strictlyAboveWorst} ${plural(a.strictlyAboveWorst, "joueur", "joueurs")} strictement devant en points).</li>
+            <li><strong>Pire rang si tu perds à la résistance :</strong> #${a.worstRankWithTies} (${a.atLeastWorst} ${plural(a.atLeastWorst, "joueur", "joueurs")} devant ou à égalité de points avec toi).</li>
             <li>${conclusionTxt}</li>
           </ul>
         </div>
