@@ -463,6 +463,12 @@
       left: 0;
       color: var(--text-muted);
     }
+    .r-list .player-badge {
+      width: 16px;
+      height: 16px;
+      vertical-align: text-bottom;
+      margin: 0 2px;
+    }
     .r-muted { color: var(--text-muted); font-size: 12px; }
     .r-pill {
       display: inline-block;
@@ -1385,6 +1391,26 @@
       return "aucun ne te dépasse";
     }
 
+    function formatSingleOutcomeShort(out) {
+      if (out.above > 0 && out.tied > 0) return `${out.above} devant et ${out.tied} à égalité`;
+      if (out.above > 0) return `${out.above} devant`;
+      if (out.tied > 0) return `${out.tied} à égalité`;
+      return "0 danger";
+    }
+
+    function formatReasoningPlayDesc(outcomes) {
+      const p1Str = formatSingleOutcomeShort(outcomes.P1);
+      const p2Str = formatSingleOutcomeShort(outcomes.P2);
+      if (p1Str === p2Str) return p1Str;
+      if (p1Str === "0 danger") return `${p2Str} (si B gagne)`;
+      if (p2Str === "0 danger") return `${p1Str} (si A gagne)`;
+      if (outcomes.P1.tied === 0 && outcomes.P2.tied === 0) {
+        if (outcomes.P2.above > outcomes.P1.above) return `jusqu'à ${outcomes.P2.above} devant (si B gagne)`;
+        if (outcomes.P1.above > outcomes.P2.above) return `jusqu'à ${outcomes.P1.above} devant (si A gagne)`;
+      }
+      return `${p1Str} (si A gagne) ou ${p2Str} (si B gagne)`;
+    }
+
     function renderCriticalTables(a) {
       const showSim = a.mode === "LAST" && a.criticalTables.length > 0 && (a.status === "risk" || a.hasSimulations);
       if (!showSim) {
@@ -1530,8 +1556,8 @@
           return `<li>${tableBadge} ${escapeHtml(d.p1.name)} — ${txt}.</li>`;
         }
         if (d.sim !== "UNDECIDED") {
-          const label = d.sim === "P1" ? `Win A (${escapeHtml(d.p1.name)})`
-            : (d.sim === "P2" ? `Win B (${escapeHtml(d.p2.name)})` : "Draw");
+          const label = d.sim === "P1" ? `Win A (<span class="player-badge">A</span> ${escapeHtml(d.p1.name)})`
+            : (d.sim === "P2" ? `Win B (<span class="player-badge">B</span> ${escapeHtml(d.p2.name)})` : `Draw (<span class="player-badge">A</span> ${escapeHtml(d.p1.name)} vs <span class="player-badge">B</span> ${escapeHtml(d.p2.name)})`);
           const out = d.outcomes[d.sim];
           const resTxt = out.above > 0 && out.tied > 0
             ? `${out.above} devant et ${out.tied} à égalité`
@@ -1539,14 +1565,9 @@
               : (out.tied > 0 ? `${out.tied} à égalité avec toi` : `aucun danger`));
           return `<li>${tableBadge} <strong>Simulé : ${label}</strong> → ${resTxt}.</li>`;
         } else {
-          const drawOut = d.outcomes.DRAW;
-          const playAbove = Math.max(d.outcomes.P1.above, d.outcomes.P2.above);
-          const playTied = Math.max(d.outcomes.P1.tied, d.outcomes.P2.tied);
-          const drawDesc = drawOut.above > 0 ? `${drawOut.above} devant`
-            : (drawOut.tied > 0 ? `${drawOut.tied} à égalité` : "0 danger");
-          const playDesc = playAbove > 0 ? `${playAbove} devant`
-            : (playTied > 0 ? `${playTied} à égalité` : "0 danger");
-          return `<li>${tableBadge} <strong>Indécis</strong> (${escapeHtml(d.p1.name)} vs ${escapeHtml(d.p2.name)}) → s'ils Draw : ${drawDesc} · s'ils jouent : ${playDesc}.</li>`;
+          const drawDesc = formatSingleOutcomeShort(d.outcomes.DRAW);
+          const playDesc = formatReasoningPlayDesc(d.outcomes);
+          return `<li>${tableBadge} <strong>Indécis</strong> (<span class="player-badge">A</span> ${escapeHtml(d.p1.name)} vs <span class="player-badge">B</span> ${escapeHtml(d.p2.name)}) → s'ils Draw : ${drawDesc} · s'ils jouent : ${playDesc}.</li>`;
         }
       }).join("");
 
