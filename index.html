@@ -1397,12 +1397,15 @@
         const { table, p1, p2, sim, outcomes } = item;
         const drawPart = formatDrawImpactText(outcomes.DRAW);
         const playPart = formatPlayImpactText(outcomes);
+        const arrow = a.myTable
+          ? (table.table < a.myTable.table ? " ↑" : (table.table > a.myTable.table ? " ↓" : ""))
+          : "";
 
         return `
           <div class="table-row ${sim !== "UNDECIDED" ? "is-sim" : ""}">
             <div class="match-info">
               <div class="match-top">
-                <span class="table-tag">Table ${table.table}</span>
+                <span class="table-tag">Table ${table.table}${arrow}</span>
                 ${sim !== "UNDECIDED" ? '<span class="sim-tag">Simulé</span>' : ""}
               </div>
               <div class="match-players">
