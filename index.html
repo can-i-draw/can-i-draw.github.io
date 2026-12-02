@@ -1450,7 +1450,7 @@
           </ul>
         </div>
         <div class="r-step">
-          <div class="r-step-title">2. Ce qui se passe aux autres tables ${a.hasSimulations ? "(avec tes simulations)" : "(sans simulation)"}</div>
+          <div class="r-step-title">2. Impact des autres tables face à tes ${a.targetPts} pts${a.hasSimulations ? " — avec simulations" : ""} (si tu Draw)</div>
           <ul class="r-list">
             ${tableItemsHtml || "<li>Aucune autre table ne peut t'atteindre.</li>"}
             ${safeNote}
